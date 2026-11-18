@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Dialog } from './Dialog';
 import { FollowActiveTabMode } from '../utils/followActiveTab';
+import { SidebarBgColorControl } from './SidebarBgColorControl';
 
 export type BookmarkOpenMode = 'arc' | 'newTab' | 'activeTab';
 export type TabGroupDisplayOrder = 'groupsFirst' | 'groupsLast' | 'chromeOrder';
@@ -14,8 +15,8 @@ export interface SettingsValues {
   useSpaces: boolean;
   arcSingleClickOpensTab: boolean;
   audioQuickJump: boolean;
-  useSpaceColor: boolean;
-  spaceColorAlpha: number;  // 1-100 percent
+  /** Global sidebar background hex, or empty for default. */
+  sidebarBgColor: string;
   followActiveTab: FollowActiveTabMode;
 }
 
@@ -43,8 +44,7 @@ export function SettingsDialog({
   const [tempUseSpaces, setTempUseSpaces] = useState(settings.useSpaces);
   const [tempArcSingleClickOpensTab, setTempArcSingleClickOpensTab] = useState(settings.arcSingleClickOpensTab);
   const [tempAudioQuickJump, setTempAudioQuickJump] = useState(settings.audioQuickJump);
-  const [tempUseSpaceColor, setTempUseSpaceColor] = useState(settings.useSpaceColor);
-  const [tempSpaceColorAlpha, setTempSpaceColorAlpha] = useState(settings.spaceColorAlpha);
+  const [tempSidebarBgColor, setTempSidebarBgColor] = useState(settings.sidebarBgColor);
   const [tempFollowActiveTab, setTempFollowActiveTab] = useState(settings.followActiveTab);
   const [activeTab, setActiveTab] = useState<SettingsTab>('appearance');
 
@@ -71,8 +71,7 @@ export function SettingsDialog({
       setTempUseSpaces(settings.useSpaces);
       setTempArcSingleClickOpensTab(settings.arcSingleClickOpensTab);
       setTempAudioQuickJump(settings.audioQuickJump);
-      setTempUseSpaceColor(settings.useSpaceColor);
-      setTempSpaceColorAlpha(settings.spaceColorAlpha);
+      setTempSidebarBgColor(settings.sidebarBgColor);
       setTempFollowActiveTab(settings.followActiveTab);
       setActiveTab('appearance');
     }
@@ -89,8 +88,7 @@ export function SettingsDialog({
       useSpaces: tempUseSpaces,
       arcSingleClickOpensTab: tempArcSingleClickOpensTab,
       audioQuickJump: tempAudioQuickJump,
-      useSpaceColor: tempUseSpaceColor,
-      spaceColorAlpha: tempSpaceColorAlpha,
+      sidebarBgColor: tempSidebarBgColor,
       followActiveTab: tempFollowActiveTab,
     });
   };
@@ -189,42 +187,20 @@ export function SettingsDialog({
               </p>
             </div>
 
-            {/* Use space colour as sidebar background */}
+            {/* Global sidebar background colour (spaces can override in Edit Space) */}
             <div>
-              <label className="flex items-center gap-2 text-gray-700 dark:text-gray-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={tempUseSpaceColor}
-                  onChange={(e) => setTempUseSpaceColor(e.target.checked)}
-                  className="rounded border-gray-300 dark:border-gray-600"
-                />
-                Use space colour as sidebar background
+              <label className="block font-medium mb-1 text-gray-700 dark:text-gray-300">
+                Sidebar background colour
               </label>
-              <p className="mt-0.5 text-gray-500 dark:text-gray-400 ml-5">
-                {tempUseSpaceColor
-                  ? "Tints the sidebar with the active space's colour"
-                  : "Sidebar uses the default background colour"}
+              <SidebarBgColorControl
+                color={tempSidebarBgColor}
+                onColorChange={setTempSidebarBgColor}
+                showReset
+                onReset={() => setTempSidebarBgColor('')}
+              />
+              <p className="mt-1 text-gray-500 dark:text-gray-400">
+                Default is neutral white / dark grey. Spaces can override this in Edit Space.
               </p>
-              {tempUseSpaceColor && (
-                <div className="ml-5 mt-1">
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-gray-700 dark:text-gray-300">
-                      Intensity
-                    </label>
-                    <span className="text-gray-500 dark:text-gray-400">
-                      {tempSpaceColorAlpha}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="10"
-                    max="100"
-                    value={tempSpaceColorAlpha}
-                    onChange={(e) => setTempSpaceColorAlpha(parseInt(e.target.value, 10))}
-                    className="w-full accent-blue-500"
-                  />
-                </div>
-              )}
             </div>
           </>
         )}

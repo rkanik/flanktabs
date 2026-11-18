@@ -3,6 +3,7 @@ import { useBookmarkTabsContext } from './BookmarkTabsContext';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { Space, ALL_SPACE } from '../utils/spaceMessages';
 import { toChromeColor } from '../utils/groupColors';
+import { findSpaceGroupId, forgetSpaceGroup, rememberSpaceGroup } from '../utils/spaceGroupLookup';
 import { spaceWindowStateProxy } from '../managers/proxies/spaceWindowStateProxy';
 import { useSpaceWindowState } from '../hooks/useSpaceWindowState';
 import { spaceManagerProxy } from '../managers/proxies/spaceManagerProxy';
@@ -77,7 +78,9 @@ interface SpacesContextValue
     icon: string,
     color: string,
     bookmarkFolderPath: string,
-    bookmarkFolderSegments: string[]
+    bookmarkFolderSegments: string[],
+    followGlobalBg?: boolean,
+    bgColor?: string
   ) => Space;
   updateSpace: (id: string, updates: Partial<Omit<Space, 'id'>>) => void;
   updateSpaceFolderPaths: (updates: { id: string; bookmarkFolderPath: string; bookmarkFolderSegments: string[] }[]) => void;
@@ -199,7 +202,9 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     icon: string,
     color: string,
     bookmarkFolderPath: string,
-    bookmarkFolderSegments: string[]
+    bookmarkFolderSegments: string[],
+    followGlobalBg?: boolean,
+    bgColor?: string
   ): Space =>
   {
     if (bookmarkFolderPath && bookmarkFolderSegments.length === 0)
@@ -214,6 +219,8 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       color,
       bookmarkFolderPath,
       bookmarkFolderSegments,
+      followGlobalBg: followGlobalBg ?? true,
+      ...(followGlobalBg === false && bgColor ? { bgColor } : {}),
     };
 
     // Read the store snapshot at call time, not the render-captured `spaces`
@@ -250,8 +257,16 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // render-captured `spaces` const, so this doesn't clobber a write another
     // call made after this callback was created
     const updatedSpaces = spaceManagerProxy.snapshot.map(s =>
-      s.id === id ? { ...s, ...updates } : s
-    );
+    {
+      if (s.id !== id) return s;
+      const next: Space = { ...s, ...updates };
+      // Drop override colour when following global so it cannot leak back later
+      if (next.followGlobalBg !== false)
+      {
+        delete next.bgColor;
+      }
+      return next;
+    });
     writeSpaces(updatedSpaces);
 
     // Sync name/color changes to Chrome group
@@ -259,14 +274,20 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     {
       try
       {
-        // Find Chrome group with the OLD name
-        const groups = await chrome.tabGroups.query({ windowId, title: space.name });
-        if (groups.length > 0)
+        // Find Chrome group with the OLD name (get()-verified; see spaceGroupLookup)
+        const groupId = await findSpaceGroupId(windowId, space.name);
+        if (groupId !== undefined)
         {
-          await chrome.tabGroups.update(groups[0].id, {
-            title: updates.name ?? space.name,
+          const newName = updates.name ?? space.name;
+          await chrome.tabGroups.update(groupId, {
+            title: newName,
             color: toChromeColor(updates.color ?? space.color),
           });
+          if (updates.name && updates.name !== space.name)
+          {
+            await forgetSpaceGroup(windowId, space.name);
+          }
+          await rememberSpaceGroup(windowId, newName, groupId);
         }
       }
       catch (error)
@@ -401,12 +422,9 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     try
     {
-      // Find Chrome group with matching name
-      const groups = await chrome.tabGroups.query({ windowId, title: space.name });
-      if (groups.length === 0) return [];
-
-      // Get tabs in that group
-      return chrome.tabs.query({ groupId: groups[0].id });
+      const groupId = await findSpaceGroupId(windowId, space.name);
+      if (groupId === undefined) return [];
+      return chrome.tabs.query({ groupId });
     }
     catch
     {
@@ -425,15 +443,16 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       try
       {
         // Find Chrome group with matching name and close its tabs
-        const groups = await chrome.tabGroups.query({ windowId, title: space.name });
-        if (groups.length > 0)
+        const groupId = await findSpaceGroupId(windowId, space.name);
+        if (groupId !== undefined)
         {
-          const tabs = await chrome.tabs.query({ groupId: groups[0].id });
+          const tabs = await chrome.tabs.query({ groupId });
           const tabIds = tabs.map(t => t.id).filter((id): id is number => id !== undefined);
           if (tabIds.length > 0)
           {
             await chrome.tabs.remove(tabIds);
           }
+          await forgetSpaceGroup(windowId, space.name);
         }
       }
       catch (error)
@@ -475,10 +494,10 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // 1. Get tabs in Chrome group matching Space name
     try
     {
-      const groups = await chrome.tabGroups.query({ windowId, title: space.name });
-      if (groups.length > 0)
+      const groupId = await findSpaceGroupId(windowId, space.name);
+      if (groupId !== undefined)
       {
-        const groupTabs = await chrome.tabs.query({ groupId: groups[0].id });
+        const groupTabs = await chrome.tabs.query({ groupId });
         groupTabs.forEach(tab =>
         {
           if (tab.id !== undefined) tabIdsToClose.push(tab.id);

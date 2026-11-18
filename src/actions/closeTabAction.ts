@@ -1,5 +1,6 @@
 import { UndoableAction } from './types';
 import { truncateTitle } from '../utils/truncateTitle';
+import { rememberSpaceGroup } from '../utils/spaceGroupLookup';
 
 interface TabSnapshot
 {
@@ -197,6 +198,10 @@ export class CloseTabAction implements UndoableAction
                 title: snapshot.groupTitle,
                 color: snapshot.groupColor,
               });
+              if (snapshot.groupTitle)
+              {
+                await rememberSpaceGroup(this.windowId, snapshot.groupTitle, newGroupId);
+              }
               groupMap.set(groupKey, newGroupId);
             }
           }

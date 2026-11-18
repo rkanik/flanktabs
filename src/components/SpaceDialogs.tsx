@@ -17,6 +17,8 @@ interface SpaceDialogsProps
   onCloseDeleteDialog: () => void;
 
   onPerformAction?: (action: UndoableAction) => Promise<void>;
+  /** Global Settings sidebar bg hex — seeds space override when unchecking Follow global. */
+  globalSidebarBgColor: string;
 }
 
 export const SpaceDialogs: React.FC<SpaceDialogsProps> = ({
@@ -27,6 +29,7 @@ export const SpaceDialogs: React.FC<SpaceDialogsProps> = ({
   spaceToDelete,
   onCloseDeleteDialog,
   onPerformAction,
+  globalSidebarBgColor,
 }) =>
 {
   const { spaces, createSpace, updateSpace, setActiveSpaceId, windowId } = useSpacesContext();
@@ -38,12 +41,22 @@ export const SpaceDialogs: React.FC<SpaceDialogsProps> = ({
     color: string;
     bookmarkFolderPath: string;
     bookmarkFolderSegments: string[];
+    followGlobalBg: boolean;
+    bgColor: string;
   }) =>
   {
     if (spaceToEdit)
     {
-      // Edit mode
-      updateSpace(spaceToEdit.id, spaceData);
+      // Edit mode — clear bgColor when following global
+      updateSpace(spaceToEdit.id, {
+        name: spaceData.name,
+        icon: spaceData.icon,
+        color: spaceData.color,
+        bookmarkFolderPath: spaceData.bookmarkFolderPath,
+        bookmarkFolderSegments: spaceData.bookmarkFolderSegments,
+        followGlobalBg: spaceData.followGlobalBg,
+        bgColor: spaceData.followGlobalBg ? undefined : spaceData.bgColor,
+      });
     }
     else
     {
@@ -53,7 +66,9 @@ export const SpaceDialogs: React.FC<SpaceDialogsProps> = ({
         spaceData.icon,
         spaceData.color,
         spaceData.bookmarkFolderPath,
-        spaceData.bookmarkFolderSegments
+        spaceData.bookmarkFolderSegments,
+        spaceData.followGlobalBg,
+        spaceData.followGlobalBg ? undefined : spaceData.bgColor
       );
       // Switch to the newly created space
       setActiveSpaceId(newSpace.id);
@@ -91,6 +106,7 @@ export const SpaceDialogs: React.FC<SpaceDialogsProps> = ({
         existingSpaces={spaces}
         onClose={onCloseEditDialog}
         onSave={handleSaveSpace}
+        globalSidebarBgColor={globalSidebarBgColor}
       />
 
       <SpaceDeleteDialog

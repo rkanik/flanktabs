@@ -33,7 +33,8 @@ import { SpaceDialogs } from './components/SpaceDialogs';
 import { useFontSize } from './contexts/FontSizeContext';
 import { getIconUrl } from './utils/iconify';
 import { isEmoji } from './utils/emoji';
-import { GROUP_COLORS, getSpaceBgColor } from './utils/groupColors';
+import { GROUP_COLORS, resolveSidebarBgColor } from './utils/groupColors';
+import { SIDEBAR_BG_COLOR_KEY } from './utils/spaceMessages';
 import { Settings, Info, Upload, Download, RefreshCw, LayoutGrid, Undo2, Sparkles, Newspaper, Mail, Heart } from 'lucide-react';
 import { SectionHeader } from './components/SectionHeader';
 import { SpaceContextMenuContent } from './components/SpaceContextMenuContent';
@@ -483,37 +484,25 @@ const ArcImportDialogWrapper: React.FC<ImportDialogWrapperProps> = (props) =>
   );
 };
 
-// Wrapper div that applies the active space's colour as the sidebar background.
+// Wrapper div that applies global / per-space sidebar background colour.
 // Must live inside SpacesProvider so it can read activeSpace from context.
 interface AppContainerProps
 {
-  useSpaceColor: boolean;
-  spaceColorAlpha: number;  // 1-100 percent
+  sidebarBgColor: string;
   fontSize: number;
   followActiveTab: FollowActiveTabMode;
   children: React.ReactNode;
 }
 
-const AppContainer: React.FC<AppContainerProps> = ({ useSpaceColor, spaceColorAlpha, fontSize, followActiveTab, children }) =>
+const AppContainer: React.FC<AppContainerProps> = ({ sidebarBgColor, fontSize, followActiveTab, children }) =>
 {
   const { activeSpace } = useSpacesContext();
   useFollowActiveTab(followActiveTab);
-  const [isDark, setIsDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
 
-  // Keep isDark in sync when the OS theme changes
-  useEffect(() =>
-  {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = (e: MediaQueryListEvent) => setIsDark(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
-
-  const applySpaceColor = useSpaceColor && activeSpace.id !== 'all';
-  const bgStyle = applySpaceColor
-    ? { backgroundColor: getSpaceBgColor(activeSpace.color, isDark, spaceColorAlpha / 100) }
-    : {};
-  const bgClass = applySpaceColor ? '' : 'bg-white dark:bg-gray-900';
+  // Global hex, or per-space override when followGlobalBg is false (feature 034)
+  const resolvedBg = resolveSidebarBgColor(activeSpace, sidebarBgColor);
+  const bgStyle = resolvedBg ? { backgroundColor: resolvedBg } : {};
+  const bgClass = resolvedBg ? '' : 'bg-white dark:bg-gray-900';
 
   return (
     <div
@@ -591,15 +580,10 @@ function App() {
     false,
     { parse: (v) => v === 'true', serialize: (v) => v.toString() }
   );
-  const [useSpaceColor, setUseSpaceColor] = useChromeLocalStorage(
-    'sidebar-use-space-color',
-    false,
-    { parse: (v) => v === 'true', serialize: (v) => v.toString() }
-  );
-  const [spaceColorAlpha, setSpaceColorAlpha] = useChromeLocalStorage(
-    'sidebar-space-color-alpha',
-    100,
-    { parse: (v) => parseInt(v, 10), serialize: (v) => v.toString() }
+  const [sidebarBgColor, setSidebarBgColor] = useChromeLocalStorage(
+    SIDEBAR_BG_COLOR_KEY,
+    '',
+    { parse: (v) => v, serialize: (v) => v }
   );
   const [followActiveTab, setFollowActiveTab] = useChromeLocalStorage<FollowActiveTabMode>(
     FOLLOW_ACTIVE_TAB_KEY,
@@ -733,8 +717,7 @@ function App() {
     setSpacesEnabled(newSettings.useSpaces);
     setArcSingleClickOpensTab(newSettings.arcSingleClickOpensTab);
     setAudioQuickJump(newSettings.audioQuickJump);
-    setUseSpaceColor(newSettings.useSpaceColor);
-    setSpaceColorAlpha(newSettings.spaceColorAlpha);
+    setSidebarBgColor(newSettings.sidebarBgColor);
     setFollowActiveTab(newSettings.followActiveTab);
     setShowSettings(false);
   };
@@ -938,7 +921,7 @@ function App() {
       <SpacesProvider>
       <SelectionProvider>
       <UnifiedDndProvider>
-      <AppContainer useSpaceColor={useSpaceColor} spaceColorAlpha={spaceColorAlpha} fontSize={fontSize} followActiveTab={followActiveTab}>
+      <AppContainer sidebarBgColor={sidebarBgColor} fontSize={fontSize} followActiveTab={followActiveTab}>
       <SettingsDialog
         isOpen={showSettings}
         onClose={() => setShowSettings(false)}
@@ -951,8 +934,7 @@ function App() {
           useSpaces: spacesEnabled,
           arcSingleClickOpensTab,
           audioQuickJump,
-          useSpaceColor,
-          spaceColorAlpha,
+          sidebarBgColor,
           followActiveTab,
         }}
         onApply={handleApplySettings}
@@ -1237,6 +1219,7 @@ function App() {
         spaceToDelete={spaceToDelete}
         onCloseDeleteDialog={() => setShowSpaceDeleteDialog(false)}
         onPerformAction={performAction}
+        globalSidebarBgColor={sidebarBgColor}
       />
 
       {/* Space Bar - only shown when useSpaces is enabled */}

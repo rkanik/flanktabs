@@ -83,6 +83,13 @@ Active tab group per window (Map: windowId → groupId)
 - Consumers: `src/background.ts`
 - Instances: 1 per window
 
+### `spaceGroupIdByWindowAndName`
+Cached Space-name → Chrome tab group id (Record: `"${windowId}:${name}"` → groupId)
+- Owner: `src/utils/spaceGroupLookup.ts`
+- Consumers: background grouping, `tabOperations`, SpacesContext, delete-space undo
+- Purpose: reuse the existing group after `tabGroups.update()`; `query({ title })` can miss (brave#52949)
+- Cleared on browser close (session storage)
+
 ### `bg_windowTabHistory`
 Back/forward navigation stack (Map: windowId → {stack, index})
 - Owner: `src/background.ts` (BackgroundState class)
@@ -101,6 +108,7 @@ Active space per window
 - Consumers: `src/contexts/SpacesContext.tsx` (read-only copy synced via messages)
 - Instances: 1 per window
 - Note: Space-tab membership uses Chrome tab groups (Space.name matches group.title). See `021-recouple-group-space.md`.
+- Cold start: if session has no keys, open windows are seeded from `lastActiveSpaceId` (local). Mid-session new windows still default to `'all'`.
 
 ### `tabAssociations_${windowId}`
 Bookmark/pinned site → tab ID mapping (Record: itemKey → tabId)
@@ -128,12 +136,36 @@ Array<{
   name: string,
   icon: string,
   color: string,
-  bookmarkFolderPath: string
+  bookmarkFolderPath: string,
+  bookmarkFolderSegments?: string[],
+  followGlobalBg?: boolean,  // sidebar bg; missing/true = follow global
+  bgColor?: string           // hex override when followGlobalBg is false
 }>
 ```
 - Owner: `src/hooks/useSpaces.ts`
 - Consumers: `src/contexts/SpacesContext.tsx`, `src/background.ts` (debug)
 - Instances: 1 per extension (shared across windows)
+- Note: Sidebar bg resolve order in feature `034-sidebar-background-color.md`.
+
+### `lastActiveSpaceId`
+Last selected space id (survives browser restart)
+```typescript
+string  // Space.id, or 'all'
+```
+- Owner: `src/managers/impl/spaceWindowStateManager.ts`
+- Consumers: same (cold-start seed into session `spaceWindowState_*`)
+- Instances: 1 per extension
+- Note: Written on every `setActiveSpace`. Used only when session storage is empty (browser restart). See `docs/decisions/2026-11-18-restore-last-active-space-on-cold-start.md`.
+
+### `sidebar-bg-color`
+Global sidebar background colour
+```typescript
+string  // hex e.g. "#1e293b", or empty for default white / gray-900
+```
+- Owner: `src/App.tsx` (via `useChromeLocalStorage`)
+- Consumers: `src/App.tsx` (`AppContainer`), `src/components/SettingsDialog.tsx`
+- Instances: 1 per extension
+- Note: Per-space override via `Space.followGlobalBg` / `Space.bgColor`. See feature 034.
 
 ### `sidebar-follow-active-tab`
 "Follow active tab" mode: how the sidebar reacts when Chrome activates a tab

@@ -9,6 +9,7 @@ import { GROUP_COLOR_OPTIONS } from '../utils/groupColors';
 import { getIconUrl } from '../utils/iconify';
 import { isEmoji } from '../utils/emoji';
 import { Folder, FolderOpen } from 'lucide-react';
+import { SidebarBgColorControl, SIDEBAR_BG_PICKER_FALLBACK } from './SidebarBgColorControl';
 
 interface SpaceEditDialogProps
 {
@@ -22,7 +23,11 @@ interface SpaceEditDialogProps
     color: string;
     bookmarkFolderPath: string;
     bookmarkFolderSegments: string[];
+    followGlobalBg: boolean;
+    bgColor: string;
   }) => void | Promise<void>;
+  /** Seeds the override picker when unchecking Follow global. */
+  globalSidebarBgColor: string;
 }
 
 // Convert GROUP_COLOR_OPTIONS to ColorOption format for IconColorPicker
@@ -38,6 +43,7 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
   existingSpaces,
   onClose,
   onSave,
+  globalSidebarBgColor,
 }) =>
 {
   const isCreateMode = space === null;
@@ -48,6 +54,8 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
   const [icon, setIcon] = useState('briefcase');
   const [color, setColor] = useState<string>('blue');
   const [customHexInput, setCustomHexInput] = useState('');
+  const [followGlobalBg, setFollowGlobalBg] = useState(true);
+  const [bgColor, setBgColor] = useState('');
   const [bookmarkFolderPath, setBookmarkFolderPath] = useState('');
   const [bookmarkFolderSegments, setBookmarkFolderSegments] = useState<string[]>([]);
   const [useExistingFolder, setUseExistingFolder] = useState(false);
@@ -72,6 +80,8 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
         setColor(space.color);
         // If it's a custom hex color, pre-fill the hex input
         setCustomHexInput(space.color.startsWith('#') ? space.color : '');
+        setFollowGlobalBg(space.followGlobalBg !== false);
+        setBgColor(space.bgColor ?? '');
         setBookmarkFolderPath(space.bookmarkFolderPath);
         setBookmarkFolderSegments(space.bookmarkFolderSegments ?? []);
         setUseExistingFolder(true);
@@ -82,6 +92,8 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
         setName('');
         setIcon('briefcase');
         setColor('blue');
+        setFollowGlobalBg(true);
+        setBgColor('');
         setBookmarkFolderPath('');
         setBookmarkFolderSegments([]);
         setUseExistingFolder(false);
@@ -225,12 +237,16 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
       color,
       bookmarkFolderPath: finalPath,
       bookmarkFolderSegments: finalSegments,
+      followGlobalBg,
+      bgColor,
     });
     onClose();
   }, [
     name,
     icon,
     color,
+    followGlobalBg,
+    bgColor,
     bookmarkFolderPath,
     bookmarkFolderSegments,
     isCreateMode,
@@ -242,6 +258,19 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
     onSave,
     onClose
   ]);
+
+  // Unchecking Follow global seeds the picker from global (or fallback) if empty
+  const handleFollowGlobalChange = useCallback((follow: boolean) =>
+  {
+    setFollowGlobalBg(follow);
+    if (!follow && !bgColor)
+    {
+      const seed = /^#[0-9A-Fa-f]{6}$/.test(globalSidebarBgColor)
+        ? globalSidebarBgColor
+        : SIDEBAR_BG_PICKER_FALLBACK;
+      setBgColor(seed);
+    }
+  }, [bgColor, globalSidebarBgColor]);
 
   // Display text for folder section
   const getFolderDisplayText = (): string =>
@@ -355,6 +384,27 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
               onCustomHexSubmit={handleCustomHexSubmit}
               currentCustomColor={color}
             />
+
+            {/* Sidebar background: follow global Settings colour, or pick an override */}
+            <div>
+              <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Sidebar background
+              </label>
+              <SidebarBgColorControl
+                color={followGlobalBg
+                  ? (globalSidebarBgColor || '')
+                  : bgColor}
+                onColorChange={setBgColor}
+                showFollowCheckbox
+                followGlobal={followGlobalBg}
+                onFollowGlobalChange={handleFollowGlobalChange}
+              />
+              <p className="mt-0.5 text-gray-500 dark:text-gray-400">
+                {followGlobalBg
+                  ? 'Uses the colour from Settings → Appearance'
+                  : 'Overrides the global sidebar background for this space'}
+              </p>
+            </div>
 
             {/* Bookmark folder */}
             <div className="pt-3 border-t border-gray-200 dark:border-gray-700">

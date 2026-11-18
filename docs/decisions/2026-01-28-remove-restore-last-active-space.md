@@ -2,6 +2,8 @@
 
 **Date:** 2026-01-28
 
+> **Superseded in part (2026-11-18):** Cold-start restore after browser restart is back via `lastActiveSpaceId`, but mid-session new windows still start in "All". See `2026-11-18-restore-last-active-space-on-cold-start.md`.
+
 ## Problem
 
 When Chrome opens a new window, it creates a "dummy" tab. The extension restores the last active space ID for new windows, causing this dummy tab to be moved into that space's tab group.

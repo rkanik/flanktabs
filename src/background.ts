@@ -3,6 +3,7 @@ import { FOLLOW_ACTIVE_TAB_KEY, parseFollowActiveTabMode } from './utils/followA
 import { isPinnedManagedTab, getTabAssociations, saveTabAssociationBackup, removeTabAssociationBackup, updateTabAssociationBackupIndices, removeWindowAssociationBackup, restoreTabAssociationBackup } from './utils/tabAssociations';
 import { toChromeColor } from './utils/groupColors';
 import { fetchFaviconAsBase64, getFaviconUrl } from './utils/favicon';
+import { findSpaceGroupId, rememberSpaceGroup } from './utils/spaceGroupLookup';
 import { parseManagerActionId, RoutedManager } from './managers/proxies/messageRouting';
 import { SpaceWindowStateManager } from './managers/impl/spaceWindowStateManager';
 import { TabSpaceRegistry } from './managers/impl/tabSpaceRegistry';
@@ -134,11 +135,10 @@ class NewsVersionChecker
 // Space-Group Helper Functions
 // =============================================================================
 
-// Find Chrome group by name in a window
+// Find Chrome group by name in a window (see spaceGroupLookup / brave#52949)
 async function findGroupByName(windowId: number, name: string): Promise<number | undefined>
 {
-  const groups = await chrome.tabGroups.query({ windowId, title: name });
-  return groups[0]?.id;
+  return findSpaceGroupId(windowId, name);
 }
 
 // Get a space by ID from the in-memory SpaceManager cache
@@ -679,6 +679,7 @@ async function processGroupingRequest(request: TabGroupingRequest): Promise<void
         title: space.name,
         color: toChromeColor(space.color),
       });
+      await rememberSpaceGroup(windowId, space.name, newGroupId);
 
       if (ISSUE_52949_WORKAROUND)
       {

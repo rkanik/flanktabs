@@ -2,6 +2,7 @@ import { UndoableAction } from './types';
 import { truncateTitle } from '../utils/truncateTitle';
 import { Space } from '../contexts/SpacesContext';
 import { toChromeColor } from '../utils/groupColors';
+import { findSpaceGroupId, forgetSpaceGroup, rememberSpaceGroup } from '../utils/spaceGroupLookup';
 import { spaceManagerProxy } from '../managers/proxies/spaceManagerProxy';
 
 interface TabSnapshot
@@ -71,10 +72,10 @@ export class DeleteSpaceAction implements UndoableAction
     // Find Chrome tab group matching the space name
     try
     {
-      const groups = await chrome.tabGroups.query({ windowId: this.windowId, title: space.name });
-      if (groups.length > 0)
+      const matchedGroupId = await findSpaceGroupId(this.windowId, space.name);
+      if (matchedGroupId !== undefined)
       {
-        const tabs = await chrome.tabs.query({ groupId: groups[0].id });
+        const tabs = await chrome.tabs.query({ groupId: matchedGroupId });
 
         // Snapshot each tab
         for (const tab of tabs)
@@ -107,6 +108,7 @@ export class DeleteSpaceAction implements UndoableAction
         {
           await chrome.tabs.remove(tabIds);
         }
+        await forgetSpaceGroup(this.windowId, space.name);
       }
     }
     catch (err)
@@ -213,6 +215,7 @@ export class DeleteSpaceAction implements UndoableAction
             title: this.snapshot.space.name,
             color: toChromeColor(this.snapshot.space.color),
           });
+          await rememberSpaceGroup(this.windowId, this.snapshot.space.name, groupId);
 
           if (import.meta.env.DEV)
           {

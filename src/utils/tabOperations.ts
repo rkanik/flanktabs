@@ -5,6 +5,7 @@
 import { Space } from '../contexts/SpacesContext';
 import { tabSpaceRegistryProxy } from '../managers/proxies/tabSpaceRegistryProxy';
 import { toChromeColor } from './groupColors';
+import { findSpaceGroupId, rememberSpaceGroup } from './spaceGroupLookup';
 
 // Keyed by "windowId:spaceName" - deduplicates concurrent getOrCreateSpaceGroup
 // calls for a group that doesn't exist yet (see resolveGroupId). Cleared once
@@ -19,6 +20,9 @@ const pendingGroupCreation = new Map<string, Promise<number>>();
  * The check-then-claim below has no `await` between reading and writing
  * pendingGroupCreation, so it's atomic with respect to other JS execution -
  * JS is single-threaded, so nothing else can run in that gap.
+ *
+ * Lookup uses findSpaceGroupId (get()-verified) rather than query({ title }),
+ * which can miss existing groups after tabGroups.update (brave#52949).
  */
 async function resolveGroupId(space: Space, windowId: number, seedTabId: number): Promise<number>
 {
@@ -29,8 +33,8 @@ async function resolveGroupId(space: Space, windowId: number, seedTabId: number)
   {
     promise = (async () =>
     {
-      const groups = await chrome.tabGroups.query({ windowId, title: space.name });
-      if (groups.length > 0) return groups[0].id;
+      const existingId = await findSpaceGroupId(windowId, space.name);
+      if (existingId !== undefined) return existingId;
 
       // Chrome has no "create an empty group" call - creating a group and
       // adding its first tab happen together, so whichever call wins this
@@ -43,6 +47,7 @@ async function resolveGroupId(space: Space, windowId: number, seedTabId: number)
         title: space.name,
         color: toChromeColor(space.color),
       });
+      await rememberSpaceGroup(windowId, space.name, newGroupId);
       return newGroupId;
     })();
     pendingGroupCreation.set(key, promise);

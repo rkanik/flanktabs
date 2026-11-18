@@ -305,16 +305,6 @@ export const PinnedIcon = ({
               <div className="absolute -right-1 top-0 bottom-0 w-0.5 bg-blue-500 rounded-full" />
             )}
 
-            {/* Arc-style drift marker when live URL differs from saved pin URL */}
-            {isLoaded && isDrifted && !isDragging && (
-              <span
-                className="absolute -right-0.5 -top-0.5 text-[10px] leading-none font-semibold text-gray-500 dark:text-gray-400 pointer-events-none"
-                aria-hidden
-              >
-                /
-              </span>
-            )}
-
             {/* Loaded state indicator - bottom-right corner */}
             {/* Play triangle when audible, dot otherwise */}
             {isLoaded && !isDragging && (

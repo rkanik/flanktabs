@@ -11,6 +11,8 @@ import { SpaceWindowState, DEFAULT_WINDOW_STATE } from '../../utils/spaceMessage
 export class SpaceWindowStateManager implements RoutedManager, SpaceWindowStateApi
 {
   static STORAGE_KEY_PREFIX = 'spaceWindowState_';
+  /** Last selected space across browser restarts (chrome.storage.local). */
+  static LAST_ACTIVE_SPACE_KEY = 'lastActiveSpaceId';
 
   readonly managerId = ManagerId.SPACE_WINDOW_STATE;
 
@@ -78,6 +80,9 @@ export class SpaceWindowStateManager implements RoutedManager, SpaceWindowStateA
   {
     this.#states.set(windowId, state);
     chrome.storage.session.set({ [this.getStorageKey(windowId)]: state });
+    // Persist last selection for cold start after browser restart. Mid-session
+    // new windows still default to 'all' via getState - see load().
+    chrome.storage.local.set({ [SpaceWindowStateManager.LAST_ACTIVE_SPACE_KEY]: state.activeSpaceId });
 
     // Notify sidebar of state change. senderId is echoed back so the context
     // that requested the change can ignore its own echo - see CONTEXT_ID in
@@ -113,6 +118,23 @@ export class SpaceWindowStateManager implements RoutedManager, SpaceWindowStateA
           this.#states.set(windowId, value as SpaceWindowState);
         }
       }
+    }
+
+    // Cold start only: session empty after browser restart. Seed open windows
+    // from lastActiveSpaceId. Mid-session new windows keep defaulting to 'all'
+    // so dummy tabs are not forced into a Space group (orphaned groups).
+    if (this.#states.size > 0) return;
+
+    const local = await chrome.storage.local.get(SpaceWindowStateManager.LAST_ACTIVE_SPACE_KEY);
+    const lastSpaceId = local[SpaceWindowStateManager.LAST_ACTIVE_SPACE_KEY] as string | undefined;
+    if (!lastSpaceId || lastSpaceId === DEFAULT_WINDOW_STATE.activeSpaceId) return;
+
+    const windows = await chrome.windows.getAll();
+    // Seed each restored window with the last selected space
+    for (const win of windows)
+    {
+      if (win.id === undefined) continue;
+      this.saveState(win.id, { activeSpaceId: lastSpaceId });
     }
   }
 }

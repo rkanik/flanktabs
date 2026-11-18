@@ -17,7 +17,17 @@ export interface Space
   color: string;                          // Chrome color name or hex (e.g. 'blue', '#FF5733')
   bookmarkFolderPath: string;             // e.g. "Bookmarks Bar/Work" (legacy, may contain '/')
   bookmarkFolderSegments?: string[];      // structured path e.g. ["Bookmarks Bar", "A/B"] - unambiguous
+  /**
+   * When true/undefined, sidebar bg uses the global Settings colour.
+   * When false, uses `bgColor` (hex) instead.
+   */
+  followGlobalBg?: boolean;
+  /** Hex sidebar background when followGlobalBg is false. */
+  bgColor?: string;
 }
+
+/** chrome.storage.local key for the global sidebar background hex (empty = default). */
+export const SIDEBAR_BG_COLOR_KEY = 'sidebar-bg-color';
 
 // Special "All" space - not stored, always prepended to allSpaces at runtime
 export const ALL_SPACE: Space = {

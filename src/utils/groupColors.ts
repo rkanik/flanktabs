@@ -47,7 +47,7 @@ interface RawColor
   bgStrongHex: string;    // light mode slightly stronger bg
   bgSelectedHex: string;  // light mode selected-state bg
   accentLightHex: string; // light mode accent: badge, dot, border, text
-  accentDarkHex: string;  // dark mode accent: badge, dot, border, text; also used by getSpaceBgColor
+  accentDarkHex: string;  // dark mode accent: badge, dot, border, text
   bgDarkTintHex: string;  // dark mode bg tint (usually = accentDarkHex; grey uses accentLightHex)
   bgDarkOpacity: number;  // base opacity for dark bg class (grey=30, others=20)
 }
@@ -65,7 +65,7 @@ const RAW_COLORS: Record<string, RawColor> = {
 };
 
 // Build a GROUP_COLORS entry from raw color data.
-// bgLightHex and accentDarkHex are exposed for programmatic use by getSpaceBgColor.
+// bgLightHex and accentDarkHex are exposed for programmatic hex consumers.
 const buildGroupColor = (c: RawColor) => ({
   bg:         `bg-[${c.bgHex}] dark:bg-[${c.bgDarkTintHex}]/${c.bgDarkOpacity}`,
   bgStrong:   `bg-[${c.bgStrongHex}] dark:bg-[${c.bgDarkTintHex}]/${c.bgDarkOpacity + 10}`,
@@ -173,29 +173,26 @@ export const getHexColorStyle = (hex: string): HexColorStyle =>
 // Space background color
 // =============================================================================
 
-// Returns a CSS color for the sidebar background.
-// alpha: 0-1, where 1.0 = full intensity (user-facing 100%).
-//
-// Both modes blend from their neutral base toward accentDarkHex at alpha*50%:
-//   Light: white  → accentDarkHex at 50%  (e.g. blue gives rgb(197,218,252) at 100%)
-//   Dark:  gray-900 → accentDarkHex at 50% (opaque - avoids looking bright when
-//          dark:bg-gray-900 is removed from the container)
-export const getSpaceBgColor = (color: string, isDark: boolean, alpha: number = 1): string => {
-  const accentHex = GROUP_COLORS[color]?.accentDarkHex ?? (isValidHex(color) ? color : '#BDC1C6');
-  const [aR, aG, aB] = hexToRgb(accentHex);
+/**
+ * Resolve the sidebar background hex for the active Space.
+ * Returns null when the default Tailwind neutral background should be used.
+ * All space always follows global (no per-space override).
+ */
+export const resolveSidebarBgColor = (
+  activeSpace: { id: string; followGlobalBg?: boolean; bgColor?: string },
+  globalBgColor: string
+): string | null =>
+{
+  const hexOk = (v: string | undefined): v is string =>
+    !!v && /^#[0-9A-Fa-f]{6}$/.test(v);
 
-  if (isDark) {
-    const blend = 0.50 * alpha;
-    // gray-900 = #111827 = rgb(17, 24, 39)
-    const [bgR, bgG, bgB] = [17, 24, 39];
-    return `rgb(${Math.round(bgR + (aR - bgR) * blend)}, ${Math.round(bgG + (aG - bgG) * blend)}, ${Math.round(bgB + (aB - bgB) * blend)})`;
-  }
-  else
+  // Per-space override (not All)
+  if (activeSpace.id !== 'all' && activeSpace.followGlobalBg === false)
   {
-    const blend = 0.75 * alpha;
-    // white = rgb(255, 255, 255)
-    return `rgb(${Math.round(255 + (aR - 255) * blend)}, ${Math.round(255 + (aG - 255) * blend)}, ${Math.round(255 + (aB - 255) * blend)})`;
+    return hexOk(activeSpace.bgColor) ? activeSpace.bgColor : null;
   }
+
+  return hexOk(globalBgColor) ? globalBgColor : null;
 };
 
 // =============================================================================

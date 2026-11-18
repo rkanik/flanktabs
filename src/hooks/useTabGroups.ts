@@ -22,12 +22,25 @@ export const useTabGroups = () =>
   {
     if (typeof chrome !== 'undefined' && chrome.tabGroups)
     {
-      chrome.tabGroups.query({ windowId: chrome.windows.WINDOW_ID_CURRENT }, (result) =>
+      // query() title/color can be stale after tabGroups.update (brave#52949).
+      // Refresh each group via get() so Space name matching still works.
+      chrome.tabGroups.query({ windowId: chrome.windows.WINDOW_ID_CURRENT }, async (result) =>
       {
-        if (!handleError('fetch'))
+        if (handleError('fetch')) return;
+
+        const fresh: chrome.tabGroups.TabGroup[] = [];
+        for (const group of result)
         {
-          setTabGroups(result);
+          try
+          {
+            fresh.push(await chrome.tabGroups.get(group.id));
+          }
+          catch
+          {
+            // Group removed mid-fetch — skip
+          }
         }
+        setTabGroups(fresh);
       });
     }
   }, [handleError]);
