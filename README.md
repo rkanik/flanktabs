@@ -1,4 +1,4 @@
-# ChromeSideBar
+# Flanktabs
 
 A Chrome extension that puts pinned sites, bookmarks, and tabs in a side panel, similar to the Arc browser's experience.
 
@@ -179,7 +179,7 @@ Gear icon in the bottom-left corner:
 
 ## Full Changelog
 
-[changelog.md](https://github.com/monemone-org/ChromeSideBar/blob/main/docs/changelog.md)
+[changelog.md](https://github.com/monemone-org/flanktabs/blob/main/docs/changelog.md)
 
 ## Tech Stack
 

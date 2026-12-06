@@ -5,7 +5,7 @@ import { NEWS_URL } from '../constants/urls';
 
 const ABOUT = {
   author: 'monehsieh',
-  github: 'https://github.com/monemone-org/ChromeSideBar',
+  github: 'https://github.com/monemone-org/flanktabs',
   chromeWebStore: 'https://chromewebstore.google.com/detail/Sidebar%20for%20Arc%20Users/jmmgjadgeeicdbagekohgmaipoekgcbn',
 };
 
@@ -31,7 +31,7 @@ export function AboutDialog({ isOpen, onClose, onShowWelcome }: AboutDialogProps
     <Dialog isOpen={isOpen} onClose={onClose} title="About" maxWidth="max-w-xs">
       <div className="p-3 space-y-3">
         <div className="text-gray-700 dark:text-gray-300">
-          <p className="font-medium">Sidebar for Arc Users</p>
+          <p className="font-medium">Flanktabs</p>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
             Version {version}
           </p>

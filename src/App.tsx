@@ -1101,7 +1101,7 @@ function App() {
                 <span className="ml-1.5 w-2 h-2 bg-red-500 rounded-full inline-block" />
               )}
             </DropdownMenu.Item>
-            <DropdownMenu.Item onSelect={() => window.open('mailto:chrome-dev@monemone.org?subject=Sidebar Feedback')}>
+            <DropdownMenu.Item onSelect={() => window.open('mailto:chrome-dev@monemone.org?subject=Flanktabs Feedback')}>
               <Mail size={14} className="mr-2" />
               Email Us
             </DropdownMenu.Item>

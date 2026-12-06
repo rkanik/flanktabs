@@ -1,4 +1,4 @@
-# Side Bar for Arc Users News
+# Flanktabs News
 
 ## 2026-03-10 — Chrome Tab Group Bug Is Fixed
 

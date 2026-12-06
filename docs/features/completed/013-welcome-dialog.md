@@ -40,7 +40,7 @@ Multi-page carousel with 3 pages, one per feature. Each page has a screenshot an
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│ Welcome to SideBar For Arc Users                        [X] │
+│ Welcome to Flanktabs                        [X] │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐  │
@@ -131,7 +131,7 @@ About Dialog:
 ┌─────────────────────────────────────────────────────────────┐
 │ About                                                   [X] │
 ├─────────────────────────────────────────────────────────────┤
-│ Sidebar for Arc Users                                       │
+│ Flanktabs                                       │
 │ Version x.x.x                                               │
 │ by monehsieh                                                │
 │                                                             │

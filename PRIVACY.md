@@ -1,4 +1,4 @@
-# Privacy Policy for Sidebar for Arc Users
+# Privacy Policy for Flanktabs
 
 ## Data Collection
 

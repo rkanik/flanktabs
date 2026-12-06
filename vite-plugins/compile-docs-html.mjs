@@ -60,4 +60,4 @@ ${body}
   console.log(`Generated ${htmlPath}`);
 }
 
-compileMarkdown('docs/news/news.md', 'docs/public/news.html', 'Side Bar for Arc Users News');
+compileMarkdown('docs/news/news.md', 'docs/public/news.html', 'Flanktabs News');

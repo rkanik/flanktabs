@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Side Bar for Arc Users",
+  "name": "Flanktabs",
   "version": "1.0.344",
   "description": "Arc Browser like Pinned Sites, Bookmarks and Active Tabs in Side Panel",
   "permissions": [
@@ -17,7 +17,7 @@
     "128": "icon.png"
   },
   "action": {
-    "default_title": "Toggle Chrome SideBar",
+    "default_title": "Toggle Flanktabs",
     "default_icon": {
       "16": "icon16.png",
       "32": "icon32.png"

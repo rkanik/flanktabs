@@ -109,7 +109,7 @@ export function WelcomeDialog({ isOpen, onClose }: WelcomeDialogProps)
     <Dialog
       isOpen={isOpen}
       onClose={handleClose}
-      title="Welcome to SideBar For Arc Users"
+      title="Welcome to Flanktabs"
       maxWidth="max-w-sm"
     >
       <div className="p-4">
@@ -119,7 +119,7 @@ export function WelcomeDialog({ isOpen, onClose }: WelcomeDialogProps)
             <div className="flex flex-col items-center mb-4">
               <img
                 src="/icon.png"
-                alt="SideBar icon"
+                alt="Flanktabs icon"
                 className="w-16 h-16 mb-3"
               />
               <p className="text-gray-600 dark:text-gray-400 text-center">

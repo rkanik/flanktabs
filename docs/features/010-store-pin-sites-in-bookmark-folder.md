@@ -9,7 +9,7 @@ status: draft
 
 ## Goal 
 
-To migrate the storage of pinned sites to a folder "SideBar For Arc Pinned Sites" under "Other Bookmarks" by default. Let the user choose to store those in a different folder if they prefer.
+To migrate the storage of pinned sites to a folder "Flanktabs Pinned Sites" under "Other Bookmarks" by default. Let the user choose to store those in a different folder if they prefer.
 
 This allows pinned sites to be synced and backed up online. Also preserves links even if the extension is uninstalled.
 
@@ -18,14 +18,14 @@ This allows pinned sites to be synced and backed up online. Also preserves links
 
 1. fresh install of the extension
 
-- when the user pins a site the first time, auto-create "SideBar For Arc Pinned Sites" under "Other Bookmarks" silently
+- when the user pins a site the first time, auto-create "Flanktabs Pinned Sites" under "Other Bookmarks" silently
 - store pinned site there
 - notify user of the new bookmark folder
 
 2. existing user of an older version of the extension
 
 - check if there are pinned sites stored in local storage
-- if so, auto-create "SideBar For Arc Pinned Sites" under "Other Bookmarks"
+- if so, auto-create "Flanktabs Pinned Sites" under "Other Bookmarks"
 - migrate pinned sites there
 - notify user of the new bookmark folder
 
