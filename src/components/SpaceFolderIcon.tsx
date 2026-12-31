@@ -1,5 +1,5 @@
 import { Folder } from 'lucide-react';
-import { getIconUrl } from '../utils/iconify';
+import { LucideGlyph } from './LucideGlyph';
 import { isEmoji } from '../utils/emoji';
 import { GROUP_COLORS, getHexColorStyle } from '../utils/groupColors';
 import { Space } from '../contexts/SpacesContext';
@@ -24,10 +24,10 @@ const SpaceIconOverlay = ({
   {
     return (
       <span className={`flex items-center justify-center w-[14px] h-[14px] rounded-full ${colorStyle.badge}`}>
-        <img
-          src={getIconUrl(iconName)}
-          alt=""
-          className="w-[10px] h-[10px] invert dark:invert-0"
+        <LucideGlyph
+          name={iconName}
+          size={10}
+          className="text-white dark:text-black"
         />
       </span>
     );
@@ -38,10 +38,10 @@ const SpaceIconOverlay = ({
       className="flex items-center justify-center w-[14px] h-[14px] rounded-full"
       style={{ backgroundColor: hexStyle?.badge }}
     >
-      <img
-        src={getIconUrl(iconName)}
-        alt=""
-        className="w-[10px] h-[10px] invert dark:invert-0"
+      <LucideGlyph
+        name={iconName}
+        size={10}
+        className="text-white dark:text-black"
       />
     </span>
   );

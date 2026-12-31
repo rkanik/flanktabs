@@ -1110,11 +1110,11 @@ function assertFixturePinsPresent(copiesPerTitle: number): TestStep
  * Work out WHY an icon never resolved, once the wait above has given up.
  *
  * "No favicon appeared" has two very different causes that look identical
- * from the outside - the Iconify fetch failing, or the resolver never running
+ * from the outside - local Lucide icon rendering failing, or the resolver never running
  * for this pin - and the difference decides whether anything needs fixing in
  * the extension. So rather than report the ambiguity, this re-checks the
  * pin's eligibility and then calls iconToDataUrl directly: if that works, the
- * CDN is fine and the resolver is the problem.
+ * icon catalog is fine and the resolver is the problem.
  *
  * Returns the explanation to append to the failure message.
  */
@@ -1125,23 +1125,21 @@ async function diagnoseUnresolvedIcon(title: string): Promise<string>
   if (pin.emoji) return `the pin carries an emoji (${pin.emoji}) now, which makes it ineligible for icon resolution`;
   if (!pin.customIconName) return 'the pin has no customIconName any more, so nothing asked for a resolve';
 
-  if (!navigator.onLine) return 'the browser reports itself offline, so the Iconify fetch could not have succeeded - rerun with a connection';
-
   const direct = await iconToDataUrl(pin.customIconName);
   if (!direct)
   {
-    return `calling iconToDataUrl("${pin.customIconName}") directly ALSO failed, so this is the Iconify fetch, not the resolver. Check the sidebar console for a "Failed to load icon" warning`;
+    return `calling iconToDataUrl("${pin.customIconName}") directly ALSO failed, so this is local Lucide icon rendering, not the resolver. Check the sidebar console for a "Failed to load icon" warning`;
   }
 
-  return `calling iconToDataUrl("${pin.customIconName}") directly SUCCEEDED, so the CDN is reachable and the resolver simply never ran for this pin. usePinnedSites skips its resolve effect while an earlier resolve is still in flight (isResolvingRef) and schedules no retry, which is the likeliest explanation`;
+  return `calling iconToDataUrl("${pin.customIconName}") directly SUCCEEDED, so the icon catalog works and the resolver simply never ran for this pin. usePinnedSites skips its resolve effect while an earlier resolve is still in flight (isResolvingRef) and schedules no retry, which is the likeliest explanation`;
 }
 
 /**
  * The fixture's second pin ships with a customIconName and no favicon - the
  * shape an Arc import produces. The sidebar's lazy resolver should render it
- * through Iconify and store the result, with no reload.
+ * through the bundled Lucide set and store the result, with no reload.
  *
- * Needs the network, like P.6. On failure it says which of the two possible
+ * On failure it says which of the two possible
  * causes it was - see diagnoseUnresolvedIcon.
  */
 function assertCustomIconResolves(title: string, timeoutMs: number): TestStep
@@ -1155,8 +1153,8 @@ function assertCustomIconResolves(title: string, timeoutMs: number): TestStep
     {
       const deadline = Date.now() + timeoutMs;
 
-      // Poll rather than waiting a fixed time: the Iconify fetch is network
-      // bound, and the lazy resolver only runs once the list settles.
+      // Poll rather than waiting a fixed time: the lazy resolver only runs
+      // once the list settles.
       while (Date.now() < deadline)
       {
         const pin = mirrorPins().find(p => p.title === title);

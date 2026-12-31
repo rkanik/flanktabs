@@ -48,7 +48,7 @@ export const usePinnedSites = () => {
 
   // Lazy-resolve missing favicons (Scenario 3, 4 above).
   // Runs after import (Arc or our own JSON with missing favicons) and on extension load.
-  // - customIconName with no favicon → resolves via Iconify CDN (always works)
+  // - customIconName with no favicon → resolves from the bundled Lucide set
   // - no icon/emoji/favicon → tries Chrome's _favicon cache (only works after page visited)
   // Saves back through the manager on success so it only runs once per site.
   // True while a pass is fetching. Without it, every list change would start a
@@ -102,7 +102,7 @@ export const usePinnedSites = () => {
       // PinnedSiteFaviconPatch.
       const patches: PinnedSiteFaviconPatch[] = [];
 
-      // One batch, not two: the custom icons come from the Iconify CDN and the
+      // One batch, not two: the custom icons come from the bundled Lucide set and the
       // favicons from Chrome's local cache, so neither group has any reason to
       // wait on the other. Pushing into a shared array from both is safe -
       // these callbacks only ever run one at a time on the same thread.

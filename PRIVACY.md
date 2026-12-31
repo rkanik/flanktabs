@@ -16,7 +16,6 @@ This data never leaves your device and is not accessible to the developer or any
 
 ## External Services
 
-- **Iconify API**: The extension connects to `api.iconify.design` to fetch icon images when you customize pinned site icons.
 - **Favicons**: The extension may fetch favicons directly from websites you pin to store them locally for faster loading.
 
 No user data is sent in these requests beyond standard HTTP headers.

@@ -1,14 +1,116 @@
-// Iconify API utilities for dynamic icon loading
+// Local Lucide icon catalog. Picker and space icons used to load each glyph
+// from the Iconify CDN; that API rate-limits bursts of SVG requests, so the
+// extension now reads the same Lucide set from lucide-react.
 
-const ICONIFY_API_BASE = 'https://api.iconify.design';
-const ICONIFY_COLLECTION_API = `${ICONIFY_API_BASE}/collection?prefix=lucide`;
+import dynamicIconImports from 'lucide-react/dynamicIconImports';
+import { iconNames } from 'lucide-react/dynamic';
 
-// Get icon URL from Iconify CDN
-// Icon names are expected in kebab-case (e.g., "shopping-cart", "layout-grid")
-export function getIconUrl(name: string): string
+type IconNode = [elementName: string, attrs: Record<string, string>][];
+type LucideIconLoader = () => Promise<{ __iconNode: IconNode }>;
+
+const DEFAULT_ICON_COLOR = '#6b7280';
+
+// Escape a value before it goes into an SVG attribute
+function escapeXml(value: string): string
 {
-  return `${ICONIFY_API_BASE}/lucide/${name}.svg`;
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;');
 }
+
+// Turn a Lucide icon node into a standalone SVG string
+function iconNodeToSvg(iconNode: IconNode, color: string): string
+{
+  const children: string[] = [];
+
+  // Each node is one SVG primitive (path, circle, line, ...)
+  for (const [tag, attrs] of iconNode)
+  {
+    const parts: string[] = [];
+    for (const [key, value] of Object.entries(attrs))
+    {
+      // React key is not an SVG attribute
+      if (key === 'key')
+      {
+        continue;
+      }
+      parts.push(`${key}="${escapeXml(value)}"`);
+    }
+    children.push(`<${tag} ${parts.join(' ')} />`);
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${escapeXml(color)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${children.join('')}</svg>`;
+}
+
+/** Lucide names and icon-node loading for the picker, space bar, and pin favicons. */
+export class LucideIconCatalog
+{
+  private readonly loaders: Record<string, LucideIconLoader>;
+  private readonly pickerNames: string[];
+  private readonly nodeCache = new Map<string, IconNode>();
+
+  constructor()
+  {
+    this.loaders = dynamicIconImports as Record<string, LucideIconLoader>;
+    this.pickerNames = [...iconNames].sort();
+  }
+
+  /** Sorted kebab-case names shown in the icon picker, including Lucide aliases. */
+  names(): readonly string[]
+  {
+    return this.pickerNames;
+  }
+
+  /** True when lucide-react can render this stored name. */
+  has(name: string): boolean
+  {
+    return name in this.loaders;
+  }
+
+  /** Load the Lucide drawing commands for one icon name. */
+  async iconNode(name: string): Promise<IconNode | undefined>
+  {
+    const cached = this.nodeCache.get(name);
+    if (cached)
+    {
+      return cached;
+    }
+
+    const loader = this.loaders[name];
+    if (!loader)
+    {
+      return undefined;
+    }
+
+    try
+    {
+      const loaded = await loader();
+      this.nodeCache.set(name, loaded.__iconNode);
+      return loaded.__iconNode;
+    }
+    catch (error)
+    {
+      console.warn(`Failed to load icon "${name}":`, error);
+      return undefined;
+    }
+  }
+
+  /** Build a recoloured SVG data URL for a pinned-site favicon. */
+  async toDataUrl(name: string, color: string = DEFAULT_ICON_COLOR): Promise<string | undefined>
+  {
+    const iconNode = await this.iconNode(name);
+    if (!iconNode)
+    {
+      return undefined;
+    }
+
+    const svg = iconNodeToSvg(iconNode, color);
+    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  }
+}
+
+export const lucideIconCatalog = new LucideIconCatalog();
 
 // Result type for icon fetching
 export interface IconFetchResult
@@ -17,93 +119,25 @@ export interface IconFetchResult
   error: string | null;
 }
 
-// Fetch icon names from Iconify API
-export async function fetchIconNames(): Promise<IconFetchResult>
-{
-  // Check offline status first
-  if (!navigator.onLine)
-  {
-    return { icons: [], error: 'You appear to be offline' };
-  }
-
-  try
-  {
-    const response = await fetch(ICONIFY_COLLECTION_API);
-    if (!response.ok)
-    {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    const data = await response.json();
-    const names: string[] = [];
-    if (data.uncategorized)
-    {
-      names.push(...data.uncategorized);
-    }
-    if (data.categories)
-    {
-      for (const category of Object.values(data.categories))
-      {
-        names.push(...(category as string[]));
-      }
-    }
-    names.sort();
-    return { icons: names, error: null };
-  }
-  catch (error)
-  {
-    console.warn('Failed to fetch icon names:', error);
-    return { icons: [], error: 'Failed to load icons' };
-  }
-}
-
-// Fetch icon SVG from CDN and convert to data URL with color
+// Fetch icon SVG from the local Lucide set and convert to data URL with color
 export async function iconToDataUrl(
   iconName: string,
-  color: string = '#6b7280'
+  color: string = DEFAULT_ICON_COLOR
 ): Promise<string | undefined>
 {
-  try
-  {
-    const response = await fetch(getIconUrl(iconName));
-    let svg = await response.text();
-    // Replace stroke color in the SVG
-    svg = svg.replace(/stroke="[^"]*"/g, `stroke="${color}"`);
-    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  }
-  catch (error)
-  {
-    console.warn(`Failed to load icon "${iconName}":`, error);
-    return undefined;
-  }
+  return lucideIconCatalog.toDataUrl(iconName, color);
 }
 
 // Shared icon cache for multiple components
 let cachedResult: IconFetchResult | null = null;
-let iconLoadPromise: Promise<IconFetchResult> | null = null;
 
 export async function getIconNames(): Promise<IconFetchResult>
 {
-  // Return cached result only if successful (has icons)
-  if (cachedResult && cachedResult.icons.length > 0)
+  if (cachedResult)
   {
     return cachedResult;
   }
 
-  if (iconLoadPromise)
-  {
-    return iconLoadPromise;
-  }
-
-  iconLoadPromise = fetchIconNames().then((result) =>
-  {
-    // Only cache successful results
-    if (result.icons.length > 0)
-    {
-      cachedResult = result;
-    }
-    iconLoadPromise = null;
-    return result;
-  });
-
-  return iconLoadPromise;
+  cachedResult = { icons: [...lucideIconCatalog.names()], error: null };
+  return cachedResult;
 }

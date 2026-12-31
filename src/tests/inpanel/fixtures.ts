@@ -94,10 +94,10 @@ export interface SpaceFixtureSpec
 export const TEST_SPACE_WORK_NAME = 'Work (inpanel-test)';
 export const TEST_SPACE_VIDEO_NAME = 'Video (inpanel-test)';
 
-// Real Space icons are Iconify names fetched from a CDN (see src/utils/iconify.ts)
+// Real Space icons are Lucide names from the bundled lucide-react set
 // or an emoji (any codepoint > 255 - src/utils/emoji.ts's isEmoji()). Emoji are
-// simpler and more robust for test fixtures: no network fetch, no need to guess
-// a valid Iconify name. One per space NAME (not per space instance - every case
+// simpler and more robust for test fixtures: no need to guess
+// a valid Lucide name. One per space NAME (not per space instance - every case
 // resets and recreates its spaces fresh) so the two test spaces are always
 // visually distinct from each other while a run is in progress. Extend this
 // map as cases introduce new space names.

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Search, Globe } from 'lucide-react';
 import clsx from 'clsx';
-import { getIconUrl, getIconNames } from '../utils/iconify';
+import { getIconNames } from '../utils/iconify';
+import { LucideGlyph } from './LucideGlyph';
 import { isEmoji } from '../utils/emoji';
 import { COLOR_CIRCLE_SIZE } from '../utils/groupColors';
 import { EMOJI_DATA, EMOJI_CATEGORIES } from '../data/emojiData';
@@ -220,16 +221,14 @@ export const IconColorPicker: React.FC<IconColorPickerProps> = ({
     setEmojiScrollTop(0);
   }, [emojiSearch, selectedEmojiCategory]);
 
-  // Render an icon by name from CDN
+  // Render an icon by name from the bundled Lucide set
   const renderIcon = (iconName: string, size: number = 18) =>
   {
     return (
-      <img
-        src={getIconUrl(iconName)}
-        alt={iconName}
-        width={size}
-        height={size}
-        className="dark:invert"
+      <LucideGlyph
+        name={iconName}
+        size={size}
+        className="text-gray-800 dark:text-gray-100"
       />
     );
   };

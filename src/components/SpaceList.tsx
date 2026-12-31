@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { Space } from '../utils/spaceMessages';
 import { LayoutGrid } from 'lucide-react';
-import { getIconUrl } from '../utils/iconify';
+import { LucideGlyph } from './LucideGlyph';
 import { isEmoji } from '../utils/emoji';
 import { GROUP_COLORS, getHexColorStyle } from '../utils/groupColors';
 import clsx from 'clsx';
@@ -274,13 +274,10 @@ function renderSpaceIcon(iconName: string, size: number = 16)
   }
 
   return (
-    <img
-      src={getIconUrl(iconName)}
-      alt={iconName}
-      width={size}
-      height={size}
-      className="dark:invert"
-      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+    <LucideGlyph
+      name={iconName}
+      size={size}
+      className="text-gray-800 dark:text-gray-100"
     />
   );
 }

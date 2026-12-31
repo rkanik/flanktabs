@@ -36,7 +36,7 @@ import { SpaceRootDropSurface, SPACE_ROOT_TITLE_DROP_ID } from './components/Spa
 import { UnifiedDragOverlay } from './components/UnifiedDragOverlay';
 import { SpaceDialogs } from './components/SpaceDialogs';
 import { useFontSize } from './contexts/FontSizeContext';
-import { getIconUrl } from './utils/iconify';
+import { LucideGlyph } from './components/LucideGlyph';
 import { isEmoji } from './utils/emoji';
 import { resolveSidebarBgColor, SidebarBackgroundMigrator } from './utils/sidebarBackground';
 import { Settings, Info, Upload, Download, RefreshCw, LayoutGrid, Undo2, Sparkles, Mail, Heart } from 'lucide-react';
@@ -256,23 +256,8 @@ const SpaceTitle: React.FC<SpaceTitleProps> = ({ onEditSpace, onDeleteSpace, onC
   ) : activeSpace.icon === 'LayoutGrid' ? (
     <LayoutGrid size={iconSize} />
   ) : (
-    // Lucide/Iconify icons use CSS mask so they inherit currentColor from the title text
-    <span
-      style={{
-        display: 'inline-block',
-        width: iconSize,
-        height: iconSize,
-        backgroundColor: 'currentColor',
-        maskImage: `url(${getIconUrl(activeSpace.icon)})`,
-        maskSize: 'contain',
-        maskRepeat: 'no-repeat',
-        maskPosition: 'center',
-        WebkitMaskImage: `url(${getIconUrl(activeSpace.icon)})`,
-        WebkitMaskSize: 'contain',
-        WebkitMaskRepeat: 'no-repeat',
-        WebkitMaskPosition: 'center',
-      }}
-    />
+    // Lucide strokes use currentColor from the title text
+    <LucideGlyph name={activeSpace.icon} size={iconSize} />
   );
 
   const menuContent = (

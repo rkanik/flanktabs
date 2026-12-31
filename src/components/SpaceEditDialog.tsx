@@ -6,7 +6,7 @@ import { IconColorPicker } from './IconColorPicker';
 import { SpaceColorPickers } from './SpaceColorPickers';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { Space } from '../contexts/SpacesContext';
-import { getIconUrl } from '../utils/iconify';
+import { LucideGlyph } from './LucideGlyph';
 import { isEmoji } from '../utils/emoji';
 import { Folder, FolderOpen } from 'lucide-react';
 
@@ -275,12 +275,10 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
       return <span className="text-xl leading-none">{icon}</span>;
     }
     return (
-      <img
-        src={getIconUrl(icon)}
-        alt={icon}
-        width={20}
-        height={20}
-        className="dark:invert"
+      <LucideGlyph
+        name={icon}
+        size={20}
+        className="text-gray-800 dark:text-gray-100"
       />
     );
   }, [icon]);
