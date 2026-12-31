@@ -72,13 +72,13 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
       {...dndListeners}
       title={tooltip}
       className={clsx(
-        'group relative mx-1 flex cursor-default select-none items-center rounded-lg pr-0.5 outline-none transition-colors',
+        'group relative mx-1 flex cursor-default select-none items-center rounded-full pr-0.5 outline-none transition-colors',
         layout.ROW_HEIGHT_CLASS,
         isSelected && 'shell-selected text-foreground',
         isActive && !isSelected && 'shell-active text-foreground',
-        !isActive && !isSelected && !disableHoverBorder && 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+        !isActive && !isSelected && !disableHoverBorder && 'shell-row-hover text-muted-foreground hover:text-foreground',
         !isActive && !isSelected && disableHoverBorder && 'text-muted-foreground',
-        !isActive && !isSelected && isHighlighted && 'bg-muted',
+        !isActive && !isSelected && isHighlighted && 'shell-row-highlight',
         isDragging && 'opacity-50',
         className
       )}
@@ -91,7 +91,7 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
 
       {/* Left accent bar stays on the live tab even when the row is selected */}
       {isActive && (
-        <div className="absolute bottom-1 left-0 top-1 w-[3px] rounded-full bg-teal-400" />
+        <div className="shell-accent-bar absolute bottom-1 left-0 top-1 w-[3px] rounded-full" />
       )}
 
       {/* Indent guides for each ancestor level so nested folders keep a continuous line */}
@@ -150,7 +150,7 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
 
       <div className={clsx(
         "min-w-0 flex-1 truncate",
-        isActive && "font-medium text-teal-700 underline decoration-teal-500/80 underline-offset-2 dark:text-teal-300"
+        isActive && "shell-accent-text font-medium underline underline-offset-2"
       )}>
         {title}
       </div>
@@ -187,7 +187,7 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
               title="Tab open"
               aria-label="Tab open"
             >
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-teal-400" />
+              <span className="shell-accent-dot h-1.5 w-1.5 shrink-0 rounded-full" />
             </span>
           )}
         </div>

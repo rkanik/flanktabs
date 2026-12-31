@@ -38,18 +38,13 @@ export const SpaceIconVisual: React.FC<SpaceIconVisualProps> = ({
     return (
       <div
         className={clsx(
-          "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
-          isActive ? colorStyle.badge : colorStyle.bg,
+          "space-icon-tile w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0",
+          isActive && "space-icon-tile-active",
           className
         )}
       >
-        <span
-          className={clsx(
-            "flex items-center justify-center",
-            isActive ? "text-white dark:text-black" : colorStyle.text
-          )}
-        >
-          {getIcon(icon, 14, isActive)}
+        <span className={clsx("flex items-center justify-center", colorStyle.text)}>
+          {getIcon(icon, 14, false)}
         </span>
       </div>
     );
@@ -60,16 +55,16 @@ export const SpaceIconVisual: React.FC<SpaceIconVisualProps> = ({
   return (
     <div
       className={clsx(
-        "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
+        "space-icon-tile w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0",
+        isActive && "space-icon-tile-active",
         className
       )}
-      style={{ backgroundColor: isActive ? hexStyle.badge : hexStyle.bg }}
     >
       <span
         className="flex items-center justify-center"
-        style={{ color: isActive ? 'white' : hexStyle.text }}
+        style={{ color: hexStyle.text }}
       >
-        {getIcon(icon, 14, isActive)}
+        {getIcon(icon, 14, false)}
       </span>
     </div>
   );
@@ -105,7 +100,7 @@ export const SpaceIcon: React.FC<SpaceIconProps> = ({
 }) =>
 {
   const spaceId = `space-${space.id}`;
-  const { allSpaceBgColor, setSpaceBackground } = useSpacesContext();
+  const { allSpaceBgColor, setSpaceBackground, updateSpace } = useSpacesContext();
   const { actions: spaceRootActions } = useSpaceRootActions();
   const { findFolderBySegments } = useBookmarks();
   const currentBgHex = isAllSpace ? allSpaceBgColor : (space.bgColor ?? '');
@@ -159,8 +154,8 @@ export const SpaceIcon: React.FC<SpaceIconProps> = ({
       data-space-button="true"
       data-dnd-id={spaceId}
       className={clsx(
-        "relative",
-        "hover:scale-105 focus:outline-none",
+        "relative origin-center transition-transform duration-150",
+        "hover:scale-110 focus:outline-none",
         !isActive && "hover:opacity-80",
         isDropTarget && (dropPosition === 'into' || dropPosition === 'intoFirst') &&
           "ring-2 ring-blue-500 rounded scale-125 shadow-lg shadow-blue-500/50"
@@ -170,10 +165,10 @@ export const SpaceIcon: React.FC<SpaceIconProps> = ({
       {isAllSpace ? (
         <div
           className={clsx(
-            "h-8 min-w-8 rounded-lg px-2 flex items-center justify-center flex-shrink-0",
+            "space-icon-tile h-8 min-w-8 rounded-full px-2 flex items-center justify-center flex-shrink-0",
             isActive
-              ? "bg-muted text-foreground"
-              : "bg-transparent text-muted-foreground"
+              ? "space-icon-tile-active-neutral text-foreground"
+              : "text-muted-foreground"
           )}
         >
           <span className="text-[11px] font-semibold">
@@ -202,6 +197,8 @@ export const SpaceIcon: React.FC<SpaceIconProps> = ({
             isAllSpace={isAllSpace}
             currentBgHex={currentBgHex}
             onPickBg={(hex) => setSpaceBackground(space.id, hex)}
+            currentAccent={space.color}
+            onPickAccent={isAllSpace ? undefined : (color) => updateSpace(space.id, { color })}
             onEdit={onEdit}
             onDelete={onDelete}
             onCloseAllTabs={onCloseAllTabs}

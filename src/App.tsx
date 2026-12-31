@@ -46,6 +46,7 @@ import { SpaceContextMenuContent } from './components/SpaceContextMenuContent';
 import { lastAudibleTrackerProxy } from './managers/proxies/lastAudibleTrackerProxy';
 import { useFollowActiveTab } from './hooks/useFollowActiveTab';
 import { applyDocumentTheme, isDarkCssColor } from './utils/shellTheme';
+import { SpaceAccentColor } from './utils/groupColors';
 import { FollowActiveTabMode, FOLLOW_ACTIVE_TAB_KEY, DEFAULT_FOLLOW_ACTIVE_TAB_MODE, parseFollowActiveTabMode } from './utils/followActiveTab';
 import * as DropdownMenu from './components/menu/DropdownMenu';
 
@@ -234,7 +235,7 @@ interface SpaceTitleProps
 
 const SpaceTitle: React.FC<SpaceTitleProps> = ({ onEditSpace, onDeleteSpace, onCloseAllTabs }) =>
 {
-  const { activeSpace, allSpaceBgColor, setSpaceBackground } = useSpacesContext();
+  const { activeSpace, allSpaceBgColor, setSpaceBackground, updateSpace } = useSpacesContext();
   const { actions: spaceRootActions } = useSpaceRootActions();
   const { findFolderBySegments } = useBookmarks();
   const fontSize = useFontSize();
@@ -279,6 +280,8 @@ const SpaceTitle: React.FC<SpaceTitleProps> = ({ onEditSpace, onDeleteSpace, onC
       isAllSpace={isAllSpace}
       currentBgHex={currentBgHex}
       onPickBg={(hex) => setSpaceBackground(activeSpace.id, hex)}
+      currentAccent={activeSpace.color}
+      onPickAccent={isAllSpace ? undefined : (color) => updateSpace(activeSpace.id, { color })}
       onEdit={() => onEditSpace(activeSpace)}
       onDelete={() => onDeleteSpace(activeSpace)}
       onCloseAllTabs={() => onCloseAllTabs(activeSpace)}
@@ -546,20 +549,23 @@ const AppContainer: React.FC<AppContainerProps> = ({
 
   const shellBase = resolveSidebarBgColor(activeSpace, allSpaceBgColor);
   const shellDark = isDarkCssColor(shellBase);
+  const accentHex = new SpaceAccentColor(activeSpace.color).hexForSurface(shellBase, shellDark);
 
   useEffect(() =>
   {
     applyDocumentTheme({
       dark: shellDark,
       shellBase,
+      accent: accentHex,
       tinted: false,
     });
-  }, [shellDark, shellBase]);
+  }, [shellDark, shellBase, accentHex]);
 
   const bgStyle: React.CSSProperties = {
     fontSize: `${fontSize}px`,
     backgroundColor: shellBase,
     ['--shell-base' as string]: shellBase,
+    ['--tab-accent' as string]: accentHex,
   };
 
   return (

@@ -23,44 +23,148 @@ export interface SidebarBgSwatch
   hex: string;
 }
 
-export const SIDEBAR_BG_PALETTE: SidebarBgSwatch[] = [
-  { id: 'default', label: 'Default', hex: '' },
-  { id: 'black', label: 'Black', hex: '#000000' },
-  { id: 'ink', label: 'Ink', hex: '#010409' },
-  { id: 'charcoal', label: 'Charcoal', hex: '#0d1117' },
-  { id: 'graphite', label: 'Graphite', hex: '#161b22' },
-  { id: 'midnight', label: 'Midnight', hex: '#21262d' },
-  { id: 'white', label: 'White', hex: '#ffffff' },
-  { id: 'slate', label: 'Slate', hex: '#334155' },
-  { id: 'zinc', label: 'Zinc', hex: '#3f3f46' },
-  { id: 'stone', label: 'Stone', hex: '#44403c' },
-  { id: 'red-deep', label: 'Deep Red', hex: '#450a0a' },
-  { id: 'orange-deep', label: 'Deep Orange', hex: '#431407' },
-  { id: 'amber-deep', label: 'Deep Amber', hex: '#451a03' },
-  { id: 'yellow-deep', label: 'Deep Yellow', hex: '#422006' },
-  { id: 'lime-deep', label: 'Deep Lime', hex: '#1a2e05' },
-  { id: 'green-deep', label: 'Deep Green', hex: '#052e16' },
-  { id: 'teal-deep', label: 'Deep Teal', hex: '#042f2e' },
-  { id: 'cyan-deep', label: 'Deep Cyan', hex: '#083344' },
-  { id: 'blue-deep', label: 'Deep Blue', hex: '#172554' },
-  { id: 'indigo-deep', label: 'Deep Indigo', hex: '#1e1b4b' },
-  { id: 'violet-deep', label: 'Deep Violet', hex: '#2e1065' },
-  { id: 'purple-deep', label: 'Deep Purple', hex: '#3b0764' },
-  { id: 'pink-deep', label: 'Deep Pink', hex: '#500724' },
-  { id: 'red', label: 'Red', hex: '#7f1d1d' },
-  { id: 'orange', label: 'Orange', hex: '#9a3412' },
-  { id: 'amber', label: 'Amber', hex: '#92400e' },
-  { id: 'yellow', label: 'Yellow', hex: '#854d0e' },
-  { id: 'lime', label: 'Lime', hex: '#3f6212' },
-  { id: 'green', label: 'Green', hex: '#14532d' },
-  { id: 'teal', label: 'Teal', hex: '#115e59' },
-  { id: 'cyan', label: 'Cyan', hex: '#155e75' },
-  { id: 'blue', label: 'Blue', hex: '#1e3a8a' },
-  { id: 'indigo', label: 'Indigo', hex: '#312e81' },
-  { id: 'violet', label: 'Violet', hex: '#4c1d95' },
-  { id: 'purple', label: 'Purple', hex: '#581c87' },
-  { id: 'pink', label: 'Pink', hex: '#831843' },
+export interface SidebarBgHue
+{
+  id: string;
+  label: string;
+  chipHex: string;
+  shades: SidebarBgSwatch[];
+}
+
+/** Neutral families only. Each shade is light enough or dark enough for WCAG text contrast. */
+const SIDEBAR_BG_HUES: SidebarBgHue[] = [
+  {
+    id: 'neutral',
+    label: 'Neutral',
+    chipHex: '#737373',
+    shades: [
+      { id: 'white', label: 'White', hex: '#ffffff' },
+      { id: 'neutral-50', label: 'Neutral 50', hex: '#fafafa' },
+      { id: 'neutral-100', label: 'Neutral 100', hex: '#f5f5f5' },
+      { id: 'black', label: 'Black', hex: '#000000' },
+      { id: 'neutral-950', label: 'Neutral 950', hex: '#0a0a0a' },
+      { id: 'neutral-900', label: 'Neutral 900', hex: '#171717' },
+      { id: 'neutral-800', label: 'Neutral 800', hex: '#262626' },
+    ],
+  },
+  {
+    id: 'slate',
+    label: 'Slate',
+    chipHex: '#64748b',
+    shades: [
+      { id: 'slate-50', label: 'Slate 50', hex: '#f8fafc' },
+      { id: 'slate-100', label: 'Slate 100', hex: '#f1f5f9' },
+      { id: 'slate-200', label: 'Slate 200', hex: '#e2e8f0' },
+      { id: 'ink', label: 'Ink', hex: '#010409' },
+      { id: 'charcoal', label: 'Charcoal', hex: '#0d1117' },
+      { id: 'graphite', label: 'Graphite', hex: '#161b22' },
+      { id: 'midnight', label: 'Midnight', hex: '#21262d' },
+      { id: 'slate-950', label: 'Slate 950', hex: '#020617' },
+      { id: 'slate-900', label: 'Slate 900', hex: '#0f172a' },
+    ],
+  },
+  {
+    id: 'stone',
+    label: 'Stone',
+    chipHex: '#78716c',
+    shades: [
+      { id: 'stone-50', label: 'Stone 50', hex: '#fafaf9' },
+      { id: 'stone-100', label: 'Stone 100', hex: '#f5f5f4' },
+      { id: 'stone-200', label: 'Stone 200', hex: '#e7e5e4' },
+      { id: 'stone-950', label: 'Stone 950', hex: '#0c0a09' },
+      { id: 'stone-900', label: 'Stone 900', hex: '#1c1917' },
+      { id: 'stone-800', label: 'Stone 800', hex: '#292524' },
+    ],
+  },
+  {
+    id: 'zinc',
+    label: 'Zinc',
+    chipHex: '#71717a',
+    shades: [
+      { id: 'zinc-50', label: 'Zinc 50', hex: '#fafafa' },
+      { id: 'zinc-100', label: 'Zinc 100', hex: '#f4f4f5' },
+      { id: 'zinc-200', label: 'Zinc 200', hex: '#e4e4e7' },
+      { id: 'zinc-950', label: 'Zinc 950', hex: '#09090b' },
+      { id: 'zinc-900', label: 'Zinc 900', hex: '#18181b' },
+      { id: 'zinc-800', label: 'Zinc 800', hex: '#27272a' },
+    ],
+  },
+  {
+    id: 'gray',
+    label: 'Gray',
+    chipHex: '#6b7280',
+    shades: [
+      { id: 'gray-50', label: 'Gray 50', hex: '#f9fafb' },
+      { id: 'gray-100', label: 'Gray 100', hex: '#f3f4f6' },
+      { id: 'gray-200', label: 'Gray 200', hex: '#e5e7eb' },
+      { id: 'gray-950', label: 'Gray 950', hex: '#030712' },
+      { id: 'gray-900', label: 'Gray 900', hex: '#111827' },
+      { id: 'gray-800', label: 'Gray 800', hex: '#1f2937' },
+    ],
+  },
 ];
+
+/** Lookup hues and match a stored hex, including older mid-tone palette values. */
+export class SidebarBgCatalog
+{
+  hues(): readonly SidebarBgHue[]
+  {
+    return SIDEBAR_BG_HUES;
+  }
+
+  hueById(id: string): SidebarBgHue | undefined
+  {
+    return SIDEBAR_BG_HUES.find((hue) => hue.id === id);
+  }
+
+  hueIdForHex(hex: string): string | null
+  {
+    if (!isSidebarBgHex(hex)) return null;
+    const needle = hex.toLowerCase();
+
+    // Exact shade match first
+    for (const hue of SIDEBAR_BG_HUES)
+    {
+      if (hue.shades.some((shade) => shade.hex.toLowerCase() === needle))
+      {
+        return hue.id;
+      }
+    }
+
+    return nearestNeutralFamilyId(needle);
+  }
+}
+
+function nearestNeutralFamilyId(hex: string): string
+{
+  const h = hex.replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+
+  // Warm bias → stone, cool bias → slate, else closest chip among remaining greys
+  if (r > b + 8 && r >= g) return 'stone';
+  if (b > r + 8 && b >= g) return 'slate';
+
+  let bestId = 'neutral';
+  let bestDist = Number.POSITIVE_INFINITY;
+  // Compare against Neutral / Zinc / Gray chips
+  for (const hue of SIDEBAR_BG_HUES)
+  {
+    if (hue.id === 'slate' || hue.id === 'stone') continue;
+    const chip = hue.chipHex.replace('#', '');
+    const cr = parseInt(chip.slice(0, 2), 16);
+    const cg = parseInt(chip.slice(2, 4), 16);
+    const cb = parseInt(chip.slice(4, 6), 16);
+    const dist = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2;
+    if (dist < bestDist)
+    {
+      bestDist = dist;
+      bestId = hue.id;
+    }
+  }
+  return bestId;
+}
 
 export function isSidebarBgHex(value: string | undefined | null): value is string
 {

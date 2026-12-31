@@ -62,8 +62,8 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 
   // Space title keeps its larger label. Section labels match tree row height and indent.
   const rowClass = isSpaceTitle
-    ? `group relative mx-1 flex items-center rounded-lg py-1.5 select-none outline-none ${textClassName ?? defaultTextColor}`
-    : `group relative mx-1 flex items-center rounded-lg select-none outline-none ${layout.ROW_HEIGHT_CLASS} ${textClassName ?? defaultTextColor}`;
+    ? `group relative mx-1 flex items-center rounded-full py-1.5 select-none outline-none ${textClassName ?? defaultTextColor}`
+    : `group relative mx-1 flex items-center rounded-full select-none outline-none ${layout.ROW_HEIGHT_CLASS} ${textClassName ?? defaultTextColor}`;
 
   const headerPadStyle = {
     paddingLeft: `${getIndentPadding(0, density)}px`,
@@ -153,7 +153,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
               type="button"
               onMouseDown={(e) => handleMenuButtonMouseDown(e, isMenuOpen)}
               onClick={(e) => handleMenuButtonClick(e, openMenu)}
-              className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="rounded-full p-1 text-muted-foreground hover:bg-[var(--space-dock)] hover:text-foreground"
               title={menuTitle}
               aria-label={menuTitle}
             >

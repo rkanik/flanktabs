@@ -4,6 +4,8 @@
 
 @layer base {
   :root {
+    /* Native scrollbars follow color-scheme, not Tailwind's dark class. */
+    color-scheme: light;
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
@@ -27,6 +29,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --background: 216 28% 7%;
     --foreground: 210 20% 96%;
     --card: 216 24% 10%;
@@ -56,6 +59,14 @@ html, body, #root {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Space switch slide animations */
 @keyframes slide-in-from-right {
   from { transform: translateX(100%); }
@@ -82,12 +93,67 @@ html, body, #root {
 .sidebar-shell {
   --shell-base: #0d1117;
   --tab-accent: #2dd4bf;
+  /* Dark space bg: each step one shade lighter. */
+  --space-dock: color-mix(in srgb, white 12%, var(--shell-base));
+  --space-item: color-mix(in srgb, white 22%, var(--shell-base));
+  --space-item-active: color-mix(in srgb, white 34%, var(--shell-base));
   background-color: var(--shell-base);
   transition: background-color 0.2s ease;
 }
 
+html:not(.dark) .sidebar-shell {
+  /* Light space bg: each step one shade darker. */
+  --space-dock: color-mix(in srgb, black 12%, var(--shell-base));
+  --space-item: color-mix(in srgb, black 22%, var(--shell-base));
+  --space-item-active: color-mix(in srgb, black 34%, var(--shell-base));
+}
+
+.sidebar-shell .space-dock,
+.sidebar-shell .shell-search {
+  background-color: var(--space-dock);
+}
+
+.sidebar-shell .shell-pin {
+  background-color: var(--space-dock);
+}
+
+.sidebar-shell .shell-pin:hover,
+.sidebar-shell .shell-pin-active {
+  background-color: var(--space-item-active);
+}
+
+.sidebar-shell .shell-row-hover:hover,
+.sidebar-shell .shell-row-highlight {
+  background-color: var(--space-dock);
+}
+
 .sidebar-shell .shell-selected {
   background-color: color-mix(in srgb, var(--tab-accent) 28%, transparent);
+}
+
+.sidebar-shell .shell-accent-bar,
+.sidebar-shell .shell-accent-dot {
+  background-color: var(--tab-accent);
+}
+
+.sidebar-shell .space-icon-tile {
+  border: 2px solid transparent;
+  background-color: var(--space-item);
+}
+
+.sidebar-shell .space-icon-tile-active {
+  background-color: var(--space-item-active);
+  border-bottom-color: var(--tab-accent);
+}
+
+.sidebar-shell .space-icon-tile-active-neutral {
+  background-color: var(--space-item-active);
+  border-bottom-color: var(--foreground);
+}
+
+.sidebar-shell .shell-accent-text {
+  color: var(--tab-accent);
+  text-decoration-color: color-mix(in srgb, var(--tab-accent) 80%, transparent);
 }
 
 .sidebar-shell .shell-active {

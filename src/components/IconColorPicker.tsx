@@ -60,6 +60,8 @@ interface IconColorPickerProps
   // Labels
   iconLabel?: string;
   colorLabel?: string;
+  /** When false, hide the colour row (Space dialog uses a separate accent picker). */
+  showColorSection?: boolean;
 
   // Optional header action (e.g., "Reset to site icon" button)
   iconHeaderAction?: React.ReactNode;
@@ -93,6 +95,7 @@ export const IconColorPicker: React.FC<IconColorPickerProps> = ({
   onEmojiSelect,
   iconLabel = 'Icon',
   colorLabel = 'Color',
+  showColorSection = true,
   iconHeaderAction,
   iconGridHeight = DEFAULT_VISIBLE_HEIGHT,
   colorCircleSize = COLOR_CIRCLE_SIZE,
@@ -463,6 +466,7 @@ export const IconColorPicker: React.FC<IconColorPickerProps> = ({
       </div>
 
       {/* Color section */}
+      {showColorSection && (
       <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
         <div className="flex items-center gap-2 mb-1">
           <label className="font-medium text-gray-700 dark:text-gray-300">
@@ -526,6 +530,7 @@ export const IconColorPicker: React.FC<IconColorPickerProps> = ({
         </div>
 
       </div>
+      )}
     </div>
   );
 };

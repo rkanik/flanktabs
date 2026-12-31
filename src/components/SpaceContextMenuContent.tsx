@@ -10,7 +10,7 @@ import {
   Calendar,
   ExternalLink,
 } from 'lucide-react';
-import { SpaceBgPalette } from './SpaceBgPalette';
+import { SpaceColorPickers } from './SpaceColorPickers';
 import { SpaceRootActions } from '../contexts/SpaceRootActionsContext';
 
 interface SpaceContextMenuContentProps
@@ -18,6 +18,8 @@ interface SpaceContextMenuContentProps
   isAllSpace: boolean;
   currentBgHex: string;
   onPickBg: (hex: string) => void;
+  currentAccent?: string;
+  onPickAccent?: (color: string) => void;
   onEdit?: () => void;
   onDelete?: () => void;
   onCloseAllTabs?: () => void;
@@ -28,6 +30,8 @@ export const SpaceContextMenuContent: React.FC<SpaceContextMenuContentProps> = (
   isAllSpace,
   currentBgHex,
   onPickBg,
+  currentAccent,
+  onPickAccent,
   onEdit,
   onDelete,
   onCloseAllTabs,
@@ -38,7 +42,11 @@ export const SpaceContextMenuContent: React.FC<SpaceContextMenuContentProps> = (
   {
     return (
       <>
-        <SpaceBgPalette currentHex={currentBgHex} onPick={onPickBg} />
+        <SpaceColorPickers
+          currentBgHex={currentBgHex}
+          onPickBg={onPickBg}
+          showAccent={false}
+        />
         <ContextMenu.Separator />
         <ContextMenu.Item onSelect={onCloseAllTabs}>
           <X size={14} className="mr-2 flex-shrink-0" /> Close All Tabs
@@ -84,7 +92,13 @@ export const SpaceContextMenuContent: React.FC<SpaceContextMenuContentProps> = (
 
       <ContextMenu.Separator />
 
-      <SpaceBgPalette currentHex={currentBgHex} onPick={onPickBg} />
+      <SpaceColorPickers
+        currentBgHex={currentBgHex}
+        onPickBg={onPickBg}
+        currentAccent={currentAccent}
+        onPickAccent={onPickAccent}
+        showAccent={!!onPickAccent}
+      />
 
       <ContextMenu.Separator />
 

@@ -200,7 +200,7 @@ const TabRow = forwardRef<HTMLDivElement, DraggableTabProps>(({
   // Grouped tabs: all styling via className (bg + text)
   // Ungrouped tabs: TreeRow handles active ring, selection bg, hover ring, text colors
   const rowClassName = clsx(
-    groupColor ? (isLastInGroup ? "rounded-b-lg rounded-t-none" : "rounded-none") : "",
+    groupColor ? (isLastInGroup ? "rounded-b-full rounded-t-none" : "rounded-none") : "",
     tab.active && "font-semibold",
     groupColor && (
       isSelected
@@ -253,7 +253,8 @@ const TabRow = forwardRef<HTMLDivElement, DraggableTabProps>(({
               {/* Border overlay for grouped tabs - shows on hover or context menu, hidden during drag */}
               {groupColor && !globalDragActive && (
                 <div className={clsx(
-                  "absolute inset-0 rounded-md border-2 pointer-events-none",
+                  "absolute inset-0 border-2 pointer-events-none",
+                  isLastInGroup ? "rounded-b-full rounded-t-none" : "rounded-none",
                   GROUP_COLORS[groupColor]?.border,
                   (isOpen && !isSelected) ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                 )} />
@@ -512,7 +513,7 @@ const DroppableNewTabRow = forwardRef<HTMLDivElement, DroppableNewTabRowProps>(
           <div className="absolute left-0 right-0 top-0 h-0.5 bg-blue-500 z-20" />
         )}
         {showDropInto && (
-          <div className="absolute inset-0 rounded-md ring-2 ring-blue-500 pointer-events-none" />
+          <div className="absolute inset-0 rounded-full ring-2 ring-blue-500 pointer-events-none" />
         )}
       </TreeRow>
     );
@@ -617,7 +618,7 @@ const TabGroupHeader = forwardRef<HTMLDivElement, TabGroupHeaderProps>(({
               dndAttributes={attributes}
               dndListeners={listeners}
               className={clsx(
-                "rounded-t-lg rounded-b-none",
+                isExpanded ? "rounded-t-full rounded-b-none" : "rounded-full",
                 showDropInto
                   ? "bg-blue-100 dark:bg-blue-900/50"
                   : isSelected
@@ -631,13 +632,17 @@ const TabGroupHeader = forwardRef<HTMLDivElement, TabGroupHeaderProps>(({
               {/* Hover border overlay - shows on hover or context menu, hidden during drag */}
               {!showDropInto && !globalDragActive && (
                 <div className={clsx(
-                  "absolute inset-0 rounded-md border-2 pointer-events-none",
+                  "absolute inset-0 border-2 pointer-events-none",
+                  isExpanded ? "rounded-t-full rounded-b-none" : "rounded-full",
                   colorStyle.border,
                   (isOpen && !isSelected) ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                 )} />
               )}
               {showDropInto && (
-                <div className="absolute inset-0 rounded-lg ring-2 ring-blue-500 pointer-events-none" />
+                <div className={clsx(
+                  "absolute inset-0 ring-2 ring-blue-500 pointer-events-none",
+                  isExpanded ? "rounded-t-full rounded-b-none" : "rounded-full"
+                )} />
               )}
               <DropIndicators showBefore={showDropBefore} showAfter={showDropAfter} afterIndentPx={afterDropIndentPx} />
             </TreeRow>

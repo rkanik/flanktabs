@@ -135,16 +135,16 @@ Array<{
   id: string,
   name: string,
   icon: string,
-  color: string,
+  color: string,             // accent: Chrome colour name or hex; drives icon, dots, tab group
   bookmarkFolderPath: string,
   bookmarkFolderSegments?: string[],
-  bgColor?: string           // hex sidebar bg from space menu palette
+  bgColor?: string           // hex sidebar bg from space menu / edit dialog
 }>
 ```
 - Owner: `src/hooks/useSpaces.ts`
 - Consumers: `src/contexts/SpacesContext.tsx`, `src/background.ts` (debug)
 - Instances: 1 per extension (shared across windows)
-- Note: Missing `bgColor` uses default charcoal. See feature `037-shadcn-space-palette.md`.
+- Note: Missing `bgColor` uses default charcoal. See feature `037-shadcn-space-palette.md`. Accent (`color`) also tints `--tab-accent`.
 
 ### `lastActiveSpaceId`
 Last selected space id (survives browser restart)

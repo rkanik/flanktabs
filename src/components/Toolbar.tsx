@@ -267,7 +267,7 @@ export const Toolbar = forwardRef<HTMLButtonElement, ToolbarProps>(({
           onBlur={handleInputBlur}
           onFocus={() => setShowDropdown(true)}
           placeholder="Search tabs and bookmarks"
-          className="h-9 w-full rounded-full border border-border bg-muted/60 py-1 pl-9 pr-16 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+          className="shell-search h-9 w-full rounded-full border border-border py-1 pl-9 pr-16 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
         />
 
         {inputValue && (

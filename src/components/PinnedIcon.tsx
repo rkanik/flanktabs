@@ -27,24 +27,30 @@ export const PinnedIconVisual: React.FC<PinnedIconVisualProps & { emoji?: string
   title,
   className,
   emoji,
-}) => (
-  <div
-    style={{ width: iconSize + 8, height: iconSize + 8 }}
-    title={title}
-    className={clsx(
-      "relative flex items-center justify-center rounded-xl",
-      className
-    )}
-  >
-    {emoji ? (
-      <span style={{ fontSize: iconSize }} className="leading-none">{emoji}</span>
-    ) : favicon ? (
-      <img src={favicon} alt="" style={{ width: iconSize, height: iconSize }} />
-    ) : (
-      <Globe style={{ width: iconSize, height: iconSize }} className="text-gray-400" />
-    )}
-  </div>
-);
+}) =>
+{
+  // Keep the pin tile size; draw the glyph a little smaller inside it
+  const glyphSize = Math.max(iconSize - 4, 12);
+
+  return (
+    <div
+      style={{ width: iconSize + 8, height: iconSize + 8 }}
+      title={title}
+      className={clsx(
+        "relative flex items-center justify-center rounded-full",
+        className
+      )}
+    >
+      {emoji ? (
+        <span style={{ fontSize: glyphSize }} className="leading-none">{emoji}</span>
+      ) : favicon ? (
+        <img src={favicon} alt="" style={{ width: glyphSize, height: glyphSize }} />
+      ) : (
+        <Globe style={{ width: glyphSize, height: glyphSize }} className="text-gray-400" />
+      )}
+    </div>
+  );
+};
 
 interface PinnedIconProps
 {
@@ -286,9 +292,9 @@ export const PinnedIcon = ({
             title={isDrifted ? `${site.title}\nNavigated away — click again while active to reset` : site.title}
             data-dnd-id={pinId}
             className={clsx(
-              "group/pin relative flex items-center justify-center rounded-xl bg-muted/80",
-              isDragging ? "cursor-grabbing opacity-50" : "cursor-pointer hover:bg-muted",
-              isActive && !isDragging && "ring-2 ring-teal-400"
+              "group/pin shell-pin relative flex items-center justify-center rounded-full",
+              isDragging ? "cursor-grabbing opacity-50" : "cursor-pointer",
+              isActive && !isDragging && "shell-pin-active ring-2 ring-[color:var(--tab-accent)]"
             )}
             onClick={handleClick}
           >
@@ -310,21 +316,11 @@ export const PinnedIcon = ({
               isAudible ? (
                 <Play
                   size={14}
-                  className={clsx(
-                    "absolute bottom-0 right-0 fill-current",
-                    isActive
-                      ? "text-cyan-400 dark:text-cyan-300"
-                      : "text-cyan-500 dark:text-cyan-400"
-                  )}
+                  className="shell-accent-text absolute bottom-0 right-0 fill-current"
                 />
               ) : (
                 <span
-                  className={clsx(
-                    "absolute bottom-0 right-0 w-2 h-2 rounded-full",
-                    isActive
-                      ? "bg-cyan-400 dark:bg-cyan-300"
-                      : "bg-cyan-500 dark:bg-cyan-400"
-                  )}
+                  className="shell-accent-dot absolute bottom-0 right-0 h-2 w-2 rounded-full"
                 />
               )
             )}

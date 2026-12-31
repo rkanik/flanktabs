@@ -205,11 +205,11 @@ export const SpaceBar: React.FC<SpaceBarProps> = ({
 
   return (
     <>
-      <div className="mx-3 mb-3 mt-1 flex items-center rounded-full border border-border bg-muted/70 px-1 py-1">
+      <div className="space-dock mx-3 mb-3 mt-1 flex items-center rounded-full border border-border px-1 py-1">
         {/* Horizontal scrollable space icons */}
         <div
           ref={scrollContainerRef}
-          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-1"
+          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-1 py-1"
           style={{ scrollbarWidth: 'none' }}
           data-dnd-zone="spaceBar"
         >
@@ -249,7 +249,7 @@ export const SpaceBar: React.FC<SpaceBarProps> = ({
             className={clsx(
               "rounded-full p-1.5",
               "text-muted-foreground",
-              "hover:bg-muted hover:text-foreground",
+              "hover:bg-[var(--space-item)] hover:text-foreground",
               "transition-all duration-150",
               "focus:outline-none"
             )}

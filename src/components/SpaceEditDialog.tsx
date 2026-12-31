@@ -2,10 +2,10 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import clsx from 'clsx';
 import { Dialog } from './Dialog';
 import { FolderPickerDialog } from './FolderPickerDialog';
-import { IconColorPicker, ColorOption } from './IconColorPicker';
+import { IconColorPicker } from './IconColorPicker';
+import { SpaceColorPickers } from './SpaceColorPickers';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { Space } from '../contexts/SpacesContext';
-import { GROUP_COLOR_OPTIONS } from '../utils/groupColors';
 import { getIconUrl } from '../utils/iconify';
 import { isEmoji } from '../utils/emoji';
 import { Folder, FolderOpen } from 'lucide-react';
@@ -22,15 +22,9 @@ interface SpaceEditDialogProps
     color: string;
     bookmarkFolderPath: string;
     bookmarkFolderSegments: string[];
+    bgColor: string;
   }) => void | Promise<void>;
 }
-
-// Convert GROUP_COLOR_OPTIONS to ColorOption format for IconColorPicker
-const SPACE_COLOR_OPTIONS: ColorOption[] = GROUP_COLOR_OPTIONS.map((opt) => ({
-  value: opt.value,
-  name: opt.value.charAt(0).toUpperCase() + opt.value.slice(1),
-  className: opt.dot,
-}));
 
 export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
   isOpen,
@@ -47,7 +41,7 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('briefcase');
   const [color, setColor] = useState<string>('blue');
-  const [customHexInput, setCustomHexInput] = useState('');
+  const [bgColor, setBgColor] = useState('');
   const [bookmarkFolderPath, setBookmarkFolderPath] = useState('');
   const [bookmarkFolderSegments, setBookmarkFolderSegments] = useState<string[]>([]);
   const [useExistingFolder, setUseExistingFolder] = useState(false);
@@ -70,8 +64,7 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
         setName(space.name);
         setIcon(space.icon);
         setColor(space.color);
-        // If it's a custom hex color, pre-fill the hex input
-        setCustomHexInput(space.color.startsWith('#') ? space.color : '');
+        setBgColor(space.bgColor ?? '');
         setBookmarkFolderPath(space.bookmarkFolderPath);
         setBookmarkFolderSegments(space.bookmarkFolderSegments ?? []);
         setUseExistingFolder(true);
@@ -82,6 +75,7 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
         setName('');
         setIcon('briefcase');
         setColor('blue');
+        setBgColor('');
         setBookmarkFolderPath('');
         setBookmarkFolderSegments([]);
         setUseExistingFolder(false);
@@ -225,12 +219,14 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
       color,
       bookmarkFolderPath: finalPath,
       bookmarkFolderSegments: finalSegments,
+      bgColor,
     });
     onClose();
   }, [
     name,
     icon,
     color,
+    bgColor,
     bookmarkFolderPath,
     bookmarkFolderSegments,
     isCreateMode,
@@ -269,18 +265,6 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
   {
     setIcon(iconName);
   }, []);
-
-  // Handle custom hex color submit
-  const handleCustomHexSubmit = useCallback(() =>
-  {
-    const hex = customHexInput.trim();
-    if (/^#?[0-9A-Fa-f]{6}$/.test(hex))
-    {
-      const normalized = hex.startsWith('#') ? hex : `#${hex}`;
-      setColor(normalized);
-      setCustomHexInput(normalized);
-    }
-  }, [customHexInput]);
 
   // Current icon preview for IconColorPicker
   const currentIconPreview = useMemo(() =>
@@ -338,22 +322,27 @@ export const SpaceEditDialog: React.FC<SpaceEditDialogProps> = ({
               )}
             </div>
 
-            {/* Icon and Color picker */}
+            {/* Icon picker */}
             <IconColorPicker
               selectedIcon={isEmoji(icon) ? undefined : icon}
               selectedColor={color}
               currentIconPreview={currentIconPreview}
               onIconSelect={handleIconSelect}
               onColorSelect={setColor}
-              colorOptions={SPACE_COLOR_OPTIONS}
+              colorOptions={[]}
               selectedEmoji={isEmoji(icon) ? icon : undefined}
               onEmojiSelect={handleEmojiSelect}
               iconGridHeight={90}
+              showColorSection={false}
+            />
+
+            <SpaceColorPickers
+              currentBgHex={bgColor}
+              onPickBg={setBgColor}
+              currentAccent={color}
+              onPickAccent={setColor}
               showCustomHex
-              customHexValue={customHexInput}
-              onCustomHexChange={setCustomHexInput}
-              onCustomHexSubmit={handleCustomHexSubmit}
-              currentCustomColor={color}
+              fullWidth
             />
 
             {/* Bookmark folder */}

@@ -38,6 +38,7 @@ export const SpaceDialogs: React.FC<SpaceDialogsProps> = ({
     color: string;
     bookmarkFolderPath: string;
     bookmarkFolderSegments: string[];
+    bgColor: string;
   }) =>
   {
     if (spaceToEdit)
@@ -48,6 +49,7 @@ export const SpaceDialogs: React.FC<SpaceDialogsProps> = ({
         color: spaceData.color,
         bookmarkFolderPath: spaceData.bookmarkFolderPath,
         bookmarkFolderSegments: spaceData.bookmarkFolderSegments,
+        bgColor: spaceData.bgColor,
       });
     }
     else
@@ -57,7 +59,8 @@ export const SpaceDialogs: React.FC<SpaceDialogsProps> = ({
         spaceData.icon,
         spaceData.color,
         spaceData.bookmarkFolderPath,
-        spaceData.bookmarkFolderSegments
+        spaceData.bookmarkFolderSegments,
+        spaceData.bgColor
       );
       setActiveSpaceId(newSpace.id);
     }

@@ -1,3 +1,5 @@
+import { CssColorContrast } from './shellTheme';
+
 // =============================================================================
 // Hex helper functions (private)
 // =============================================================================
@@ -74,8 +76,9 @@ const buildGroupColor = (c: RawColor) => ({
   dot:        `bg-[${c.accentLightHex}] dark:bg-[${c.accentDarkHex}]`,
   border:     `border-[${c.accentLightHex}] dark:border-[${c.accentDarkHex}]`,
   text:       `text-[${c.accentLightHex}] dark:text-[${c.accentDarkHex}]`,
-  bgLightHex:    c.bgHex,
-  accentDarkHex: c.accentDarkHex,
+  bgLightHex:     c.bgHex,
+  accentLightHex: c.accentLightHex,
+  accentDarkHex:  c.accentDarkHex,
 });
 
 // =============================================================================
@@ -168,6 +171,34 @@ export const getHexColorStyle = (hex: string): HexColorStyle =>
     text: hex,
   };
 };
+
+/** Resolve a Space accent (Chrome name or hex) to a hex that reads on the shell. */
+export class SpaceAccentColor
+{
+  constructor(private readonly color: string)
+  {
+  }
+
+  hexForSurface(background: string, darkSurface: boolean): string
+  {
+    let hex = this.color;
+    if (isChromeColorName(this.color))
+    {
+      const entry = GROUP_COLORS[this.color]!;
+      hex = darkSurface ? entry.accentDarkHex : entry.accentLightHex;
+    }
+    else if (!isValidHex(this.color))
+    {
+      hex = darkSurface ? GROUP_COLORS.grey.accentDarkHex : GROUP_COLORS.grey.accentLightHex;
+    }
+    else if (!this.color.startsWith('#'))
+    {
+      hex = `#${this.color}`;
+    }
+
+    return CssColorContrast.ensureContrast(hex, background, 3);
+  }
+}
 
 // =============================================================================
 // Tailwind JIT safelist
