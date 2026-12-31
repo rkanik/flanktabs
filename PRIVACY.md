@@ -2,32 +2,34 @@
 
 ## Data Collection
 
-This extension does not collect, transmit, or share any personal data.
+This extension does not collect, transmit, or sell personal data to the developer or any third party.
 
-## Local Storage
+## Data the extension handles on your device
 
-The extension stores the following data locally on your device using Chrome's storage API:
+Flanktabs reads Chrome bookmarks, tab groups, and open tabs so it can display and manage them in the side panel.
 
-- Pinned sites (URLs, titles, custom icons)
-- Favicons (stored as base64 image data)
-- User preferences (font size, icon size, display settings)
+It stores the following locally with Chrome storage APIs:
 
-This data never leaves your device and is not accessible to the developer or any third party.
+- Space definitions (name, icon, colour, linked bookmark folder)
+- Pin metadata and, for the All Space, pinned site URLs and titles
+- Sidebar colours, layout, and other settings
+- Cached favicons as image data
+- Session state such as the active Space, tab history, and folder expand state
 
-## External Services
+Named Space pins are stored as bookmarks in a hidden Pinned folder inside that Space's bookmark folder. If you turn on Chrome sync, Chrome may sync those bookmarks. That sync is controlled by Chrome, not by Flanktabs.
 
-- **Favicons**: The extension may fetch favicons directly from websites you pin to store them locally for faster loading.
+This data stays on your device except for any sync you enable in Chrome.
 
-No user data is sent in these requests beyond standard HTTP headers.
+## External requests
 
-## Bookmarks and Tabs
+To show site icons, the extension may request favicons through Chrome. Those requests go to the relevant site or Chrome's favicon service. No Flanktabs account or developer server receives your bookmarks or tabs.
 
-The extension reads your Chrome bookmarks and tabs to display them in the sidebar. This data is only used for display purposes and is not stored or transmitted.
+Import and export use files you choose on your computer. Arc import reads a `StorableSidebar.json` file you select. Those files are not uploaded by the extension.
 
-## Changes to This Policy
+## Changes
 
-Any changes to this privacy policy will be posted in this repository.
+Updates to this policy will be posted in this repository.
 
 ## Contact
 
-For questions or concerns, please open an issue on GitHub.
+Open an issue at https://github.com/rkanik/flanktabs/issues
