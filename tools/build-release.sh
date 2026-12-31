@@ -6,7 +6,7 @@
 #   ./tools/build-release.sh
 #
 # Output:
-#   releases/sidebar-for-arc-users-{version}.zip
+#   releases/flanktabs-{version}.zip
 
 set -euo pipefail
 # set -x
@@ -30,7 +30,7 @@ npm run build
 mkdir -p releases
 
 # Define output filename
-ZIPFILE="releases/sidebar-for-arc-users-${VERSION}.zip"
+ZIPFILE="releases/flanktabs-${VERSION}.zip"
 
 # Remove old zip if exists
 rm -f "$ZIPFILE"

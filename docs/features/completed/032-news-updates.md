@@ -110,14 +110,14 @@ revert to "Unnamed Group". Rename them back to the Space name to fix.
 
 - Move the full changelog from `docs/chrome-web-store-info.md` to `docs/changelog.md`
 - Remove the changelog section from `chrome-web-store-info.md` — store listing should focus on what the extension does for new users, not version history
-- Add a link to the full changelog at the current release tag: `[Full Changelog](https://github.com/monemone-org/flanktabs/blob/release-{version}/docs/changelog.md)` — update the version in this link as part of each release
+- Add a link to the full changelog at the current release tag: `[Full Changelog](https://github.com/rkanik/flanktabs/blob/release-{version}/docs/changelog.md)` — update the version in this link as part of each release
 - `docs/changelog.md` continues to be updated with each release
 
 ### Version-tagged changelog link
 
 The About dialog "Changelog" link points to `changelog.md` at the release tag matching the installed version:
 
-`https://github.com/monemone-org/flanktabs/blob/release-{version}/docs/changelog.md`
+`https://github.com/rkanik/flanktabs/blob/release-{version}/docs/changelog.md`
 
 This way users see the changelog as it was at their installed version, not unreleased entries on `main`. The URL is built dynamically from `chrome.runtime.getManifest().version`.
 
@@ -155,6 +155,6 @@ See `docs/prepare-release-instructions.md` for the full release prep procedure �
 
 ## GitHub URLs
 
-- `latest.version`: `https://raw.githubusercontent.com/monemone-org/flanktabs/main/docs/news/latest.version`
-- `news.md`: `https://github.com/monemone-org/flanktabs/blob/main/docs/news/news.md`
-- `changelog.md`: `https://github.com/monemone-org/flanktabs/blob/release-{version}/docs/changelog.md`
+- `latest.version`: `https://raw.githubusercontent.com/rkanik/flanktabs/main/docs/news/latest.version`
+- `news.md`: `https://github.com/rkanik/flanktabs/blob/main/docs/news/news.md`
+- `changelog.md`: `https://github.com/rkanik/flanktabs/blob/release-{version}/docs/changelog.md`

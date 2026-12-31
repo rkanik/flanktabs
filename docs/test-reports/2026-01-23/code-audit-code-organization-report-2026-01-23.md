@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Identifies code organization issues including large files, duplicated code, missing abstractions, and inconsistent patterns in the ChromeSideBar extension.
+Identifies code organization issues including large files, duplicated code, missing abstractions, and inconsistent patterns in the Flanktabs extension.
 
 ## Summary Table
 

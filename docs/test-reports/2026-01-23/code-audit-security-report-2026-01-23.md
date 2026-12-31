@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Examines the ChromeSideBar extension for security vulnerabilities including XSS, input validation gaps, message authentication, and Chrome API security patterns.
+Examines the Flanktabs extension for security vulnerabilities including XSS, input validation gaps, message authentication, and Chrome API security patterns.
 
 ## Summary Table
 

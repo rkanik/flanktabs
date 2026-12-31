@@ -1,15 +1,19 @@
 ## Summary from package
-Arc Browser like Pinned Sites, Bookmarks and Active Tabs in Side Panel
+Pinned sites, bookmarks, and tabs in a Chrome side panel
 
 ## Description
 
-I missed Arc's sidebar after switching to Chrome in how Arc puts favorites, bookmarks, and tabs all in one vertical list and its pinned tab support. So I built this extension to bring that experience to Chrome.
+Flanktabs puts pinned sites, bookmarks, and tabs in one Chrome side panel. Bookmarks can act as live tabs. Spaces group work by bookmark folder and tab group. Switch contexts from the space bar or Space Navigator (Cmd+Shift+S).
 
 ## Key Features
 
 - Arc-Style Persistent Tabs - Bookmarks act as live tabs. Click to open, click again to jump back. Close tabs freely—bookmarks stay in the sidebar. Tab links survive browser restarts and extension reloads.
 
-- Arc-Style Spaces - Isolated workspaces linking bookmark folders to tab groups. Switch contexts with one click. Space Navigator (Cmd+Shift+S) lets you search or jump to any space by keyboard.
+- Arc-Style Spaces - Isolated workspaces linking bookmark folders to tab groups. Switch contexts with one click. Space Navigator (Cmd+Shift+S) lets you search or jump to any space by keyboard. Each Space can use its own sidebar colour from a palette.
+
+- Named Space pins - Pins for a named Space are stored in a hidden Pinned folder inside that Space's bookmark folder, so they sync with Chrome bookmarks.
+
+- URL drift - A pin or bookmark shows when its live tab has left the saved URL. Jump back or replace the saved URL from the menu.
 
 - Arc-Style Unified Sidebar - Pinned favorites, bookmarks, and tabs in one vertical panel.
 

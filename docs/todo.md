@@ -338,7 +338,7 @@ There are many copies of code to scroll to a bookmark row in bookmarktree and ta
 
 - [x] add a new feature "Welcome" dialog, display what's new text bundled with the extension after upgrade.
 
-- [x] add a "Email Us" menu item . email to chrome-dev@monemone.org
+- [x] add a "Email Us" menu item . email to GitHub issues
 
 - [x] hotkey to jump between spaces
 

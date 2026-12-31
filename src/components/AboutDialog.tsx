@@ -5,7 +5,6 @@ import { Dialog } from './Dialog';
 const ABOUT = {
   author: 'rkanik',
   github: 'https://github.com/rkanik/flanktabs',
-  chromeWebStore: 'https://chromewebstore.google.com/detail/Sidebar%20for%20Arc%20Users/jmmgjadgeeicdbagekohgmaipoekgcbn',
 };
 
 interface AboutDialogProps {
@@ -59,14 +58,6 @@ export function AboutDialog({ isOpen, onClose, onShowWelcome }: AboutDialogProps
             className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:underline"
           >
             GitHub <ExternalLink size={12} />
-          </a>
-          <a
-            href={ABOUT.chromeWebStore}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:underline"
-          >
-            Chrome Web Store <ExternalLink size={12} />
           </a>
         </div>
 

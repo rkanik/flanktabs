@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Identifies performance issues including algorithmic complexity, unnecessary re-renders, missing memoization, and inefficient patterns in the ChromeSideBar extension.
+Identifies performance issues including algorithmic complexity, unnecessary re-renders, missing memoization, and inefficient patterns in the Flanktabs extension.
 
 ## Summary Table
 

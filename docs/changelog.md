@@ -1,9 +1,14 @@
 ## Changelog
 
-## Latest Version
+## 1.0.0
 
+- New: Flanktabs, with a circular toolbar icon
+- New: sidebar restyle with a charcoal shell, pill search, pin tiles, and a space dock
+- New: per-space colour palette, including darker neutrals and a deeper shade for each hue
+- Changed: the sidebar no longer follows the active page colour
+- New: named Space pins live in a hidden `Pinned` bookmark folder
+- New: pins and bookmarks detect when the live tab leaves the saved URL
 - Fixed: bookmark row pin and close buttons match the row colour; close shows on hover, with a dot when the tab is open
-- New: Space colour palette adds darker neutrals and a deeper shade for each hue
 - Changed: a named Space now lists the folder's children directly; the Space title already shows the folder name
 - Changed: Space folder actions (New Folder, Sort, and related items) moved to the Space menu; drop onto the Space title or empty list to add into the Space folder
 - Fixed: tab history navigation (including keyboard shortcuts) and audio quick-jump now always take you to the tab, even when "Follow active tab" is Off

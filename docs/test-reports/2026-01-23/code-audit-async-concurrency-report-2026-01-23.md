@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Identifies race conditions, stale closures, async operation ordering issues, and concurrency problems in the ChromeSideBar extension.
+Identifies race conditions, stale closures, async operation ordering issues, and concurrency problems in the Flanktabs extension.
 
 ## Summary Table
 

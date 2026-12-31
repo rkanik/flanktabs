@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Flanktabs",
-  "version": "1.0.356",
-  "description": "Arc Browser like Pinned Sites, Bookmarks and Active Tabs in Side Panel",
+  "version": "1.0.0",
+  "description": "Pinned sites, bookmarks, and tabs in a Chrome side panel",
   "permissions": [
     "sidePanel",
     "bookmarks",

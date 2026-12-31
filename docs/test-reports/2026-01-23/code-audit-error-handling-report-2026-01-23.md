@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Examines error handling patterns, loading states, empty states, graceful degradation, and user feedback mechanisms in the ChromeSideBar extension.
+Examines error handling patterns, loading states, empty states, graceful degradation, and user feedback mechanisms in the Flanktabs extension.
 
 ## Summary Table
 

@@ -2,9 +2,6 @@
 
 A Chrome extension that puts pinned sites, bookmarks, and tabs in a side panel, similar to the Arc browser's experience.
 
-**Link to Chrome Web Store:**
-https://chromewebstore.google.com/detail/jmmgjadgeeicdbagekohgmaipoekgcbn?utm_source=item-share-cb
-
 **What it does:**
 - **Unified sidebar:** Pinned bookmarks, regular bookmarks, and active tabs all in one vertical panel
 - **Tab history:** Navigate back/forward through recently used tabs
@@ -238,10 +235,6 @@ Outputs production build to `dist/` folder.
 2. Turn on **Developer mode** (top-right toggle)
 3. Click **Load unpacked** and select the `dist/` folder
 4. Click the extension icon or hit `Cmd+Shift+E` to open the sidebar
-
-Or Install via Chrome Extension Store
-
-https://chromewebstore.google.com/detail/jmmgjadgeeicdbagekohgmaipoekgcbn?utm_source=item-share-cb
 
 ## Support Me
 

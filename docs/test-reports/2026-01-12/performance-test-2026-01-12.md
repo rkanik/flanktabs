@@ -7,7 +7,7 @@ status: completed
 # Performance Test Results - 2026-01-12
 
 ## Test Configuration
-- **Extension:** Side Bar for Arc Users v1.0.140
+- **Extension:** Flanktabs v1.0.140
 - **Date:** January 12, 2026
 - **Total tabs:** 100+ tabs (about:blank and New Tab pages)
 - **Chrome:** Latest version (Mac)

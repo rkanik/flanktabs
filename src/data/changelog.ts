@@ -2,6 +2,12 @@
 // Omit a version entirely if it contains only bug fixes or internal changes.
 // Entries are shown in the "What's New" dialog when the user upgrades past them.
 export const CHANGELOG: Record<string, string[]> = {
+  '1.0.0': [
+    'Extension is now Flanktabs, with a circular icon',
+    'New sidebar look and a colour palette on each Space',
+    'Named Space pins are stored in that Space\'s bookmark folder',
+    'A pin or bookmark shows when its tab has left the saved URL',
+  ],
   '1.0.326': [
     'New: "Follow active tab" setting - choose whether switching tabs follows the sidebar to the tab\'s space, scrolls it into view, or does nothing',
     'New: "Show active tab" toolbar button - jump to the currently active tab on demand',

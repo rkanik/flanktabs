@@ -36,7 +36,7 @@ let defaultFaviconBase64: string | undefined;
 const fetchDefaultFavicon = async (): Promise<string | undefined> => {
   if (defaultFaviconBase64 !== undefined) return defaultFaviconBase64;
 
-  const invalidUrl = getFaviconUrl('https://invalid.monemone.org');
+  const invalidUrl = getFaviconUrl('https://invalid.flanktabs.invalid');
   defaultFaviconBase64 = await fetchAsBase64(invalidUrl);
 
   // if (import.meta.env.DEV)

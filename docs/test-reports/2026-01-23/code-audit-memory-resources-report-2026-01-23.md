@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Identifies memory leaks, unbounded collections, missing cleanup, and resource management issues in the ChromeSideBar extension.
+Identifies memory leaks, unbounded collections, missing cleanup, and resource management issues in the Flanktabs extension.
 
 ## Summary Table
 
