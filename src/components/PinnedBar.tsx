@@ -1,6 +1,9 @@
 import { useEffect, useCallback } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { PinnedIcon } from './PinnedIcon';
+import { PinnedSite } from '../hooks/usePinnedSites';
+import { isDomainDrifted } from '../utils/urlCompare';
+import { fetchFaviconAsBase64, getFaviconUrl } from '../utils/favicon';
 import { UndoableAction } from '../actions/types';
 import { DeletePinnedSiteAction } from '../actions/deletePinnedSiteAction';
 import { UnpinSpaceBookmarkAction } from '../actions/unpinSpaceBookmarkAction';
@@ -47,6 +50,7 @@ export const PinnedBar = ({
     isPinnedAudible,
     isPinnedDrifted,
     resetPinnedTab,
+    getPinnedLiveUrl,
     getTabIdForPinned,
     deassociatePinnedTab,
   } = useBookmarkTabsContext();
@@ -62,6 +66,20 @@ export const PinnedBar = ({
       chrome.windows.create({ tabId });
     }
   };
+
+  // "Replace Pinned URL with Current": save the tab's URL as the pin's URL.
+  // A pin stores its favicon as an image, so moving to another domain also
+  // fetches the new site's icon - otherwise the pin keeps the old site's icon.
+  const handleReplaceWithCurrent = useCallback(async (site: PinnedSite, liveUrl: string) =>
+  {
+    let favicon = site.favicon;
+    // Custom icons and emoji are the user's choice; only refresh the site's own favicon
+    if (isDomainDrifted(site.url, liveUrl) && !site.customIconName && !site.emoji)
+    {
+      favicon = await fetchFaviconAsBase64(getFaviconUrl(liveUrl)) ?? favicon;
+    }
+    updatePin(site.id, site.title, liveUrl, favicon, site.customIconName, site.iconColor, site.emoji);
+  }, [updatePin]);
 
   // Duplicate a pinned site, using the live tab's URL if the pin has an associated tab
   const handleDuplicatePin = useCallback(async (pinnedId: string) =>
@@ -244,12 +262,18 @@ export const PinnedBar = ({
               ? (s) => { void resetPinnedTab(s.id, s.url); }
               : undefined
           }
+          onReplaceWithCurrent={
+            bookmarkOpenMode === 'arc'
+              ? (s, liveUrl) => { void handleReplaceWithCurrent(s, liveUrl); }
+              : undefined
+          }
           onMoveToNewWindow={bookmarkOpenMode === 'arc' ? movePinnedToNewWindow : undefined}
           onMoveToTabs={bookmarkOpenMode === 'arc' ? deassociatePinnedTab : undefined}
           isLoaded={bookmarkOpenMode === 'arc' ? isPinnedLoaded(site.id) : false}
           isActive={bookmarkOpenMode === 'arc' ? (isPinnedActive(site.id) && isPinnedLoaded(site.id)) : false}
           isAudible={bookmarkOpenMode === 'arc' ? isPinnedAudible(site.id) : false}
           isDrifted={bookmarkOpenMode === 'arc' ? isPinnedDrifted(site.id, site.url) : false}
+          liveUrl={bookmarkOpenMode === 'arc' ? getPinnedLiveUrl(site.id) : undefined}
           iconSize={iconSize}
           windowId={windowId ?? undefined}
           isDropTarget={showDropIndicators && overId === `pin-${site.id}`}

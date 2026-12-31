@@ -42,7 +42,8 @@ import {
   SquareStack,
   ArrowRightFromLine,
   Link,
-  RotateCcw
+  RotateCcw,
+  Replace
 } from 'lucide-react';
 import { getRandomGroupColor } from '../utils/groupColors';
 import { SpaceFolderIcon } from './SpaceFolderIcon';
@@ -191,6 +192,7 @@ interface BookmarkRowProps {
   onCloseBookmark?: (bookmarkId: string) => void;
   onCloseFolderTabs?: (folderId: string) => void;
   onResetBookmark?: (bookmarkId: string, savedUrl: string) => void;
+  onReplaceBookmarkWithCurrent?: (bookmarkId: string, title: string) => void;
   onOpenAsTabGroup?: (folderId: string, folderName: string) => void;
   onOpenAllTabs?: (folderId: string) => void;
   onOpenAllTabsInNewWindow?: (folderId: string) => void;
@@ -259,6 +261,7 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
   onCloseBookmark,
   onCloseFolderTabs,
   onResetBookmark,
+  onReplaceBookmarkWithCurrent,
   onOpenAsTabGroup,
   onOpenAllTabs,
   onOpenAllTabsInNewWindow,
@@ -703,6 +706,11 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
                   <RotateCcw size={14} className="mr-2" /> Reset Tab
                 </ContextMenu.Item>
               )}
+              {isLoaded && isDrifted && onReplaceBookmarkWithCurrent && node.url && (
+                <ContextMenu.Item onSelect={() => onReplaceBookmarkWithCurrent(node.id, node.title)}>
+                  <Replace size={14} className="mr-2" /> Replace Bookmarked URL with Current
+                </ContextMenu.Item>
+              )}
             </>
           )}
           {!isSpecialFolder && (
@@ -915,6 +923,7 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
     isBookmarkActive,
     getBookmarkLiveTitle,
     isBookmarkDrifted,
+    getBookmarkLiveUrl,
     resetBookmarkTab,
     deassociateBookmarkTab,
     getTabIdForBookmark,
@@ -1146,6 +1155,14 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
       updateBookmark(id, title, url);
     }
   }, [updateBookmark, editingNode, spaces, getBookmarkSegments, updateSpaceFolderPaths]);
+
+  // Overwrite a drifted bookmark's saved URL with its tab's current URL, keeping the title
+  const handleReplaceBookmarkWithCurrent = useCallback((bookmarkId: string, title: string) =>
+  {
+    const liveUrl = getBookmarkLiveUrl(bookmarkId);
+    if (!liveUrl) return;
+    updateBookmark(bookmarkId, title, liveUrl);
+  }, [getBookmarkLiveUrl, updateBookmark]);
 
   const [creatingFolderParentId, setCreatingFolderParentId] = useState<string | null>(null);
   const [creatingBookmarkParentId, setCreatingBookmarkParentId] = useState<string | null>(null);
@@ -2436,6 +2453,7 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
               onCloseBookmark={handleCloseBookmarkTab}
               onCloseFolderTabs={handleCloseFolderTabs}
               onResetBookmark={(bookmarkId, savedUrl) => { void resetBookmarkTab(bookmarkId, savedUrl); }}
+              onReplaceBookmarkWithCurrent={handleReplaceBookmarkWithCurrent}
               onOpenAsTabGroup={!useSpaces ? handleOpenAsTabGroup : undefined}
               onOpenAllTabs={handleOpenAllTabs}
               onOpenAllTabsInNewWindow={handleOpenAllTabsInNewWindow}

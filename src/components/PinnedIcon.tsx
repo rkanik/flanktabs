@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { Globe, Pencil, Trash, X, RotateCcw, Play, Copy, ExternalLink, Link, ArrowRightFromLine } from 'lucide-react';
+import { Globe, Pencil, Trash, X, RotateCcw, Play, Copy, ExternalLink, Link, ArrowRightFromLine, Replace } from 'lucide-react';
 import { Dialog } from './Dialog';
 import { PinnedSite, getFaviconUrl, fetchFaviconAsBase64 } from '../hooks/usePinnedSites';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
@@ -71,12 +71,14 @@ interface PinnedIconProps
   onOpen: (site: PinnedSite) => void;
   onClose?: (id: string) => void;
   onReset?: (site: PinnedSite) => void;
+  onReplaceWithCurrent?: (site: PinnedSite, liveUrl: string) => void;
   onMoveToNewWindow?: (id: string) => void;
   onMoveToTabs?: (id: string) => void;
   isLoaded?: boolean;
   isActive?: boolean;
   isAudible?: boolean;
   isDrifted?: boolean;
+  liveUrl?: string;
   iconSize: number;
   windowId?: number;
   isDropTarget?: boolean;
@@ -93,12 +95,14 @@ export const PinnedIcon = ({
   onOpen,
   onClose,
   onReset,
+  onReplaceWithCurrent,
   onMoveToNewWindow,
   onMoveToTabs,
   isLoaded,
   isActive,
   isAudible,
   isDrifted,
+  liveUrl,
   iconSize,
   windowId,
   isDropTarget,
@@ -350,12 +354,17 @@ export const PinnedIcon = ({
             <ContextMenu.Item onSelect={() => chrome.windows.create({ url: site.url })}>
               <ExternalLink size={14} className="mr-2" /> Open in New Window
             </ContextMenu.Item>
-            {isLoaded && (onMoveToNewWindow || onMoveToTabs || (isDrifted && onReset)) && (
+            {isLoaded && (onMoveToNewWindow || onMoveToTabs || (isDrifted && onReset) || (isDrifted && liveUrl && onReplaceWithCurrent)) && (
               <>
                 <ContextMenu.Separator />
                 {isDrifted && onReset && (
                   <ContextMenu.Item onSelect={() => onReset(site)}>
                     <RotateCcw size={14} className="mr-2" /> Reset Tab
+                  </ContextMenu.Item>
+                )}
+                {isDrifted && liveUrl && onReplaceWithCurrent && (
+                  <ContextMenu.Item onSelect={() => onReplaceWithCurrent(site, liveUrl)}>
+                    <Replace size={14} className="mr-2" /> Replace Pinned URL with Current
                   </ContextMenu.Item>
                 )}
                 {onMoveToNewWindow && (

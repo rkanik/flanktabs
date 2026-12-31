@@ -27,3 +27,30 @@ export function isUrlDrifted(savedUrl: string | undefined, liveUrl: string | und
   if (!savedUrl || !liveUrl) return false;
   return normalizeUrlForCompare(savedUrl) !== normalizeUrlForCompare(liveUrl);
 }
+
+/**
+ * Normalize a URL's hostname for domain comparison: lowercase and drop a
+ * leading "www.". Subdomains are otherwise significant, so mail.google.com
+ * and accounts.google.com are different domains.
+ */
+export function normalizeHostForCompare(url: string): string | undefined
+{
+  try
+  {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+  }
+  catch
+  {
+    return undefined;
+  }
+}
+
+/** True when the live tab URL is on a different domain than the saved pin/bookmark URL. */
+export function isDomainDrifted(savedUrl: string | undefined, liveUrl: string | undefined): boolean
+{
+  if (!savedUrl || !liveUrl) return false;
+  const savedHost = normalizeHostForCompare(savedUrl);
+  const liveHost = normalizeHostForCompare(liveUrl);
+  if (!savedHost || !liveHost) return false;
+  return savedHost !== liveHost;
+}
