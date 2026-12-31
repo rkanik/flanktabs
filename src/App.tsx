@@ -16,6 +16,7 @@ import { AudioTabsDropdown } from './components/AudioTabsDropdown';
 import { Toast } from './components/Toast';
 import { UndoableAction } from './actions/types';
 import { usePinnedSites, PinnedSite } from './hooks/usePinnedSites';
+import { useActivePinnedSites } from './hooks/useActivePinnedSites';
 import { useTabs } from './hooks/useTabs';
 import { useBookmarks, refreshAllBookmarks } from './hooks/useBookmarks';
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -64,8 +65,8 @@ const TestRunnerPanel = import.meta.env.DEV
 // Inner component that renders content for a single space
 interface SidebarContentProps
 {
-  onPin: (url: string, title: string, faviconUrl?: string) => void;
-  onPinMultiple: (pins: Array<{ url: string; title: string; faviconUrl?: string }>) => void;
+  onPin: (url: string, title: string, faviconUrl?: string, bookmarkId?: string) => void;
+  onPinMultiple: (pins: Array<{ url: string; title: string; faviconUrl?: string; bookmarkId?: string }>) => void;
   hideOtherBookmarks: boolean;
   externalDropTarget: ExternalDropTarget | null;
   bookmarkOpenMode: BookmarkOpenMode;
@@ -389,13 +390,23 @@ const SpaceTitleWrapper: React.FC<SpaceTitleWrapperProps> = ({ onEditSpace, onDe
 };
 
 // Container with swipe navigation and slide animation
-interface SwipeableContainerProps extends SidebarContentProps
+interface SwipeableContainerProps extends Omit<SidebarContentProps, 'onPin' | 'onPinMultiple'>
 {
 }
 
 const SwipeableContainer: React.FC<SwipeableContainerProps> = (props) =>
 {
   const { allSpaces, activeSpaceId, setActiveSpaceId, switchToSpace } = useSpacesContext();
+  const { addPin, addPins } = useActivePinnedSites();
+  const pinFromSidebar = useCallback((
+    url: string,
+    title: string,
+    faviconUrl?: string,
+    bookmarkId?: string
+  ) =>
+  {
+    void addPin(url, title, faviconUrl, undefined, bookmarkId);
+  }, [addPin]);
   const containerRef = useRef<HTMLDivElement>(null);
   const [slideDirection, setSlideDirection] = useState<'left' | 'right' | null>(null);
   const prevSpaceIdRef = useRef(activeSpaceId);
@@ -458,7 +469,7 @@ const SwipeableContainer: React.FC<SwipeableContainerProps> = (props) =>
   return (
     <div ref={containerRef} className="flex-1 overflow-hidden">
       <div className={`h-full ${animationClass}`}>
-        <SidebarContent {...props} />
+        <SidebarContent {...props} onPin={pinFromSidebar} onPinMultiple={addPins} />
       </div>
     </div>
   );
@@ -735,7 +746,6 @@ function App() {
   const {
     pinnedSites,
     addPin,
-    addPins,
     removePin,
     updatePin,
     resetFavicon,
@@ -1177,13 +1187,6 @@ function App() {
 
       {/* Pinned Sites */}
       <PinnedBar
-        pinnedSites={pinnedSites}
-        removePin={removePin}
-        updatePin={updatePin}
-        resetFavicon={resetFavicon}
-        movePin={movePin}
-        duplicatePin={duplicatePin}
-        addPin={addPin}
         iconSize={pinnedIconSize}
         bookmarkOpenMode={bookmarkOpenMode}
         filterLiveTabs={filterLiveTabs}
@@ -1200,8 +1203,6 @@ function App() {
 
       {/* Content with 2-finger swipe navigation */}
       <SwipeableContainer
-        onPin={addPin}
-        onPinMultiple={addPins}
         hideOtherBookmarks={hideOtherBookmarks}
         externalDropTarget={externalDropTarget}
         bookmarkOpenMode={bookmarkOpenMode}

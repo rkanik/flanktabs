@@ -34,6 +34,8 @@ Navigate back and forward through your recently used tabs—like undo/redo for t
 ### Pinned Sites
 
 - Quick-access icon bar at top of panel
+- Named Spaces store pins in a hidden `Pinned` bookmark folder inside the Space folder
+- All Space keeps a global pin list
 - Pin bookmarks or tabs for one-click navigation
 - Drag-and-drop to reorder
 - Custom icons and colors

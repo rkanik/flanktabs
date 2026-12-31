@@ -13,6 +13,7 @@ import { scrollToBookmark, REVEAL_BOOKMARK_EVENT, RevealBookmarkDetail } from '.
 import { DropPosition, calculateDropPosition } from '../utils/dragDrop';
 import { regroupAssociatedTab as regroupAssociatedTabUtil } from '../utils/tabOperations';
 import { matchesFilter } from '../utils/searchParser';
+import { SpacePinnedFolder } from '../utils/spacePinnedFolder';
 import { DropIndicators } from './DropIndicators';
 import { ExternalDropTarget, ResolveBookmarkDropTarget } from './TabList';
 import { BookmarkOpenMode } from './SettingsDialog';
@@ -165,7 +166,7 @@ interface BookmarkRowProps {
   onSort: (folderId: string, sortBy: SortOption) => void;
   onDuplicate: (id: string) => void;
   onExpandAll?: (folderId: string) => void;
-  onPin?: (url: string, title: string, faviconUrl?: string) => void;
+  onPin?: (url: string, title: string, faviconUrl?: string, bookmarkId?: string) => void;
   matchingSpace?: Space;  // Space that uses this folder as its bookmark folder
   globalDragActive?: boolean;  // True when any drag is in progress (disables hover borders)
   isMultiDrag?: boolean;
@@ -444,7 +445,7 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
       {!isFolder && onPin && node.url && (
         <button
           onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => { e.stopPropagation(); onPin(node.url!, node.title, getFaviconUrl(node.url!)); }}
+          onClick={(e) => { e.stopPropagation(); onPin(node.url!, node.title, getFaviconUrl(node.url!), node.id); }}
           className={TREE_ROW_ACTION_BUTTON_CLASS}
           title="Pin"
           aria-label="Pin bookmark"
@@ -562,7 +563,7 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
             // Multi-selection menu
             <>
               {hasSelectedBookmarks && onPin && (
-                <ContextMenu.Item onSelect={() => onPin(node.url || '', node.title, node.url ? getFaviconUrl(node.url) : undefined)}>
+                <ContextMenu.Item onSelect={() => onPin(node.url || '', node.title, node.url ? getFaviconUrl(node.url) : undefined, node.id)}>
                   <Pin size={14} className="mr-2" /> Pin to Sidebar
                 </ContextMenu.Item>
               )}
@@ -664,7 +665,7 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
           {!isFolder && node.url && (
             <>
               {onPin && (
-                <ContextMenu.Item onSelect={() => onPin(node.url!, node.title, getFaviconUrl(node.url!))}>
+                <ContextMenu.Item onSelect={() => onPin(node.url!, node.title, getFaviconUrl(node.url!), node.id)}>
                   <Pin size={14} className="mr-2" /> Pin to Sidebar
                 </ContextMenu.Item>
               )}
@@ -888,8 +889,8 @@ const BookmarkItem = (props: BookmarkRowProps) => {
 };
 
 interface BookmarkTreeProps {
-  onPin?: (url: string, title: string, faviconUrl?: string) => void;
-  onPinMultiple?: (pins: Array<{ url: string; title: string; faviconUrl?: string }>) => void;
+  onPin?: (url: string, title: string, faviconUrl?: string, bookmarkId?: string) => void;
+  onPinMultiple?: (pins: Array<{ url: string; title: string; faviconUrl?: string; bookmarkId?: string }>) => void;
   hideOtherBookmarks?: boolean;
   externalDropTarget?: ExternalDropTarget | null;
   bookmarkOpenMode?: BookmarkOpenMode;
@@ -905,7 +906,7 @@ interface BookmarkTreeProps {
 
 export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false, externalDropTarget, bookmarkOpenMode = 'arc', arcSingleClickOpensTab = true, onResolverReady, filterLiveTabs = false, filterText = '', activeSpace, onShowToast, onPerformAction, useSpaces = true }: BookmarkTreeProps) => {
   const { setActions: setSpaceRootActions } = useSpaceRootActions();
-  const { bookmarks, updateBookmark, createFolder, createBookmark, sortBookmarks, moveBookmark, duplicateBookmark, findFolderBySegments, getAllBookmarksInFolder, getBookmarkSegments, getBookmark, error } = useBookmarks();
+  const { bookmarks, updateBookmark, createFolder, createBookmark, sortBookmarks, moveBookmark, duplicateBookmark, findFolderBySegments, getAllBookmarksInFolder, getBookmarkSegments, getBookmark, getChildren, error } = useBookmarks();
   const {
     openBookmarkTab,
     closeBookmarkTab,
@@ -963,13 +964,29 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
     return folderIdToSpace.get(folderId);
   }, [folderIdToSpace]);
 
+  // Space pin bookmarks live in a hidden Pinned folder; skip them for folder-wide opens.
+  const getFolderBookmarksForOpen = useCallback(async (folderId: string) =>
+  {
+    const bookmarksList = await getAllBookmarksInFolder(folderId);
+    const children = await getChildren(folderId);
+    const pinnedFolder = children.find(child => SpacePinnedFolder.isPinnedFolder(child));
+    if (!pinnedFolder)
+    {
+      return bookmarksList;
+    }
+
+    const pinnedBookmarks = await getAllBookmarksInFolder(pinnedFolder.id);
+    const pinnedIds = new Set(pinnedBookmarks.map(bookmark => bookmark.id));
+    return bookmarksList.filter(bookmark => !pinnedIds.has(bookmark.id));
+  }, [getAllBookmarksInFolder, getChildren]);
+
   // Open all bookmarks in folder as a tab group
   const handleOpenAsTabGroup = useCallback(async (
     folderId: string,
     folderName: string
   ) =>
   {
-    const bookmarksList = await getAllBookmarksInFolder(folderId);
+    const bookmarksList = await getFolderBookmarksForOpen(folderId);
 
     if (bookmarksList.length === 0)
     {
@@ -998,12 +1015,12 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
       await chrome.tabs.update(createdTabIds[0], { active: true });
       onShowToast?.(`Opened ${createdTabIds.length} tabs as "${folderName}"`);
     }
-  }, [getAllBookmarksInFolder, onShowToast, windowId]);
+  }, [getFolderBookmarksForOpen, onShowToast, windowId]);
 
   // Open all bookmarks in folder as separate tabs (no grouping)
   const handleOpenAllTabs = useCallback(async (folderId: string) =>
   {
-    const bookmarksList = await getAllBookmarksInFolder(folderId);
+    const bookmarksList = await getFolderBookmarksForOpen(folderId);
     if (bookmarksList.length === 0)
     {
       onShowToast?.('No bookmarks found in folder');
@@ -1014,12 +1031,12 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
       await chrome.tabs.create({ url: bookmark.url, active: false, windowId: windowId ?? undefined });
     }
     onShowToast?.(`Opened ${bookmarksList.length} tabs`);
-  }, [getAllBookmarksInFolder, onShowToast, windowId]);
+  }, [getFolderBookmarksForOpen, onShowToast, windowId]);
 
   // Open all bookmarks in a new window
   const handleOpenAllTabsInNewWindow = useCallback(async (folderId: string) =>
   {
-    const bookmarksList = await getAllBookmarksInFolder(folderId);
+    const bookmarksList = await getFolderBookmarksForOpen(folderId);
     if (bookmarksList.length === 0)
     {
       onShowToast?.('No bookmarks found in folder');
@@ -1028,7 +1045,7 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
     const urls = bookmarksList.map(b => b.url).filter(Boolean) as string[];
     await chrome.windows.create({ url: urls });
     onShowToast?.(`Opened ${urls.length} tabs in new window`);
-  }, [getAllBookmarksInFolder, onShowToast]);
+  }, [getFolderBookmarksForOpen, onShowToast]);
 
   // Recursively filter bookmarks based on a predicate function
   const filterBookmarksRecursive = useCallback((
@@ -1080,7 +1097,7 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
   // The space name already labels the root folder, so the tree starts at its children.
   if (spaceFolder)
   {
-    visibleBookmarks = spaceFolder.children ?? [];
+    visibleBookmarks = SpacePinnedFolder.hideFromTree(spaceFolder.children ?? []);
   }
 
   // Apply all filters in a single pass
@@ -1614,7 +1631,8 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
   const handlePinSelectedBookmarks = useCallback((
     clickedUrl: string,
     clickedTitle: string,
-    clickedFaviconUrl?: string
+    clickedFaviconUrl?: string,
+    clickedBookmarkId?: string
   ) =>
   {
     if (!onPin) return;
@@ -1631,13 +1649,14 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
           url: node.url!,
           title: node.title || node.url!,
           faviconUrl: getFaviconUrl(node.url!),
+          bookmarkId: node.id,
         }));
       onPinMultiple(pins);
       clearSelection();
     }
     else
     {
-      onPin(clickedUrl, clickedTitle, clickedFaviconUrl);
+      onPin(clickedUrl, clickedTitle, clickedFaviconUrl, clickedBookmarkId);
     }
   }, [onPin, onPinMultiple, getSelectedItems, findNode, clearSelection]);
 

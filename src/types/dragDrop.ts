@@ -13,6 +13,7 @@
 export type { DropPosition } from '../utils/dragDrop';
 export { calculateDropPosition } from '../utils/dragDrop';
 
+import type { DropPosition } from '../utils/dragDrop';
 import { getAllBookmarkItemsInFolder } from '../utils/bookmarkOperations';
 import type { BookmarkItem } from '../utils/bookmarkOperations';
 

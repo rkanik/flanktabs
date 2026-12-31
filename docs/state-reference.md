@@ -195,7 +195,7 @@ Row / padding density for the sidebar tree
 - Instances: 1 per extension (shared across windows)
 
 ### `pinnedSites`
-Pinned sites list
+Pinned sites list for the All Space, and when Spaces are off
 ```typescript
 Array<{
   id: string,
@@ -207,8 +207,31 @@ Array<{
 }>
 ```
 - Owner: `src/hooks/usePinnedSites.ts`
-- Consumers: `src/components/PinnedBar.tsx`
+- Consumers: `src/hooks/useActivePinnedSites.ts`, export/import, tests
 - Instances: 1 per extension (shared across windows)
+- Note: Named Spaces store pins as bookmarks in `SpaceFolder/Pinned`. See feature `039-space-pinned-folder.md`.
+
+### `pinnedBookmarkMeta`
+Custom icon metadata for bookmark-backed Space pins, keyed by bookmark id
+```typescript
+Record<string, {
+  favicon?: string,
+  customIconName?: string,
+  iconColor?: string,
+  emoji?: string
+}>
+```
+- Owner: `src/utils/spacePinnedFolder.ts`
+- Consumers: `src/hooks/useActivePinnedSites.ts`
+- Instances: 1 per extension
+
+### `pinnedSitesMigratedToSpaceFolder`
+One-time flag after copying legacy `pinnedSites` into a named Space `Pinned` folder
+```typescript
+boolean
+```
+- Owner: `src/hooks/useActivePinnedSites.ts`
+- Instances: 1 per extension
 
 ---
 
@@ -278,7 +301,8 @@ Lost on page reload or service worker restart.
 ├─────────────────────────────────────────────────────────────────┤
 │  chrome.storage.local (survives browser restart)                │
 │  ├─ spaces                                                      │
-│  └─ pinnedSites                                                 │
+│  ├─ pinnedSites                                                 │
+│  └─ pinnedBookmarkMeta                                          │
 ├─────────────────────────────────────────────────────────────────┤
 │  browser localStorage (survives browser restart)                │
 │  └─ sidebar-* settings (10 keys)                                │

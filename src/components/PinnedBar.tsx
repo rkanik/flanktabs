@@ -1,9 +1,10 @@
 import { useEffect, useCallback } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { PinnedIcon } from './PinnedIcon';
-import { PinnedSite } from '../hooks/usePinnedSites';
 import { UndoableAction } from '../actions/types';
 import { DeletePinnedSiteAction } from '../actions/deletePinnedSiteAction';
+import { UnpinSpaceBookmarkAction } from '../actions/unpinSpaceBookmarkAction';
+import { useActivePinnedSites } from '../hooks/useActivePinnedSites';
 import { useBookmarkTabsContext } from '../contexts/BookmarkTabsContext';
 import { useSpacesContext } from '../contexts/SpacesContext';
 import { useUnifiedDnd, DropHandler } from '../contexts/UnifiedDndContext';
@@ -13,18 +14,6 @@ import { DragData, DragFormat, DropData, DropPosition, acceptsFormats, getItemsB
 
 interface PinnedBarProps
 {
-  pinnedSites: readonly PinnedSite[];
-  removePin: (id: string) => void;
-  updatePin: (id: string,
-              title: string,
-              url: string,
-              favicon?: string,
-              customIconName?: string,
-              iconColor?: string) => void;
-  resetFavicon: (id: string) => void;
-  movePin: (activeId: string, overId: string, position?: 'before' | 'after') => void;
-  duplicatePin: (id: string, liveUrl?: string, liveTitle?: string, liveFavicon?: string) => void;
-  addPin: (url: string, title: string, faviconUrl?: string, atIndex?: number) => void;
   iconSize: number;
   bookmarkOpenMode?: BookmarkOpenMode;
   filterLiveTabs?: boolean;
@@ -33,12 +22,6 @@ interface PinnedBarProps
 }
 
 export const PinnedBar = ({
-  pinnedSites,
-  updatePin,
-  resetFavicon,
-  movePin,
-  duplicatePin,
-  addPin,
   iconSize,
   bookmarkOpenMode = 'arc',
   filterLiveTabs = false,
@@ -46,6 +29,16 @@ export const PinnedBar = ({
   onPerformAction,
 }: PinnedBarProps) =>
 {
+  const {
+    pinnedSites,
+    updatePin,
+    resetFavicon,
+    movePin,
+    duplicatePin,
+    addPin,
+    bookmarkBacked,
+    spaceFolderId,
+  } = useActivePinnedSites();
   const {
     openPinnedTab,
     closePinnedTab,
@@ -88,11 +81,18 @@ export const PinnedBar = ({
   // Handle unpin: create undoable action and either perform (with undo toast) or just do()
   const handleRemovePin = useCallback((pinnedId: string) =>
   {
-    const action = new DeletePinnedSiteAction(
-      [pinnedId],
-      () => pinnedSites,
-      getTabIdForPinned
-    );
+    const action = bookmarkBacked && spaceFolderId
+      ? new UnpinSpaceBookmarkAction(
+        [pinnedId],
+        () => pinnedSites,
+        spaceFolderId,
+        getTabIdForPinned
+      )
+      : new DeletePinnedSiteAction(
+        [pinnedId],
+        () => pinnedSites,
+        getTabIdForPinned
+      );
     if (onPerformAction)
     {
       onPerformAction(action);
@@ -101,7 +101,7 @@ export const PinnedBar = ({
     {
       action.do();
     }
-  }, [onPerformAction, pinnedSites, getTabIdForPinned]);
+  }, [onPerformAction, pinnedSites, getTabIdForPinned, bookmarkBacked, spaceFolderId]);
 
   // Filter pinned sites based on active filters
   const hasFilters = filterLiveTabs || filterText.trim();
@@ -173,7 +173,10 @@ export const PinnedBar = ({
           {
             if (item.url)
             {
-              addPin(item.url.url, item.url.title || item.url.url, item.url.faviconUrl, insertIndex);
+              const bookmarkId = item.bookmark && !item.bookmark.isFolder
+                ? item.bookmark.bookmarkId
+                : undefined;
+              addPin(item.url.url, item.url.title || item.url.url, item.url.faviconUrl, insertIndex, bookmarkId);
               if (insertIndex !== undefined) insertIndex++;
             }
           }
