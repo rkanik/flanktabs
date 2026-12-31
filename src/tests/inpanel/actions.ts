@@ -51,12 +51,12 @@ export function activateTabNative(tabRef: string): TestStep
 // useFollowActiveTab scroll even under 'off' mode.
 // ---------------------------------------------------------------------------
 
-/** The "Show active tab" toolbar button (Toolbar.tsx, via useShowActiveTab). */
+/** The "Show active tab" gear-menu item (GearMenuActions.tsx, via useShowActiveTab). */
 export function showActiveTab(): TestStep
 {
   return {
     kind: 'action',
-    label: 'Click "Show active tab" (toolbar)',
+    label: 'Click "Show active tab" (gear menu)',
     run: async (ctx) =>
     {
       const [activeTab] = await chrome.tabs.query({ active: true, windowId: ctx.windowId });
@@ -66,12 +66,12 @@ export function showActiveTab(): TestStep
   };
 }
 
-/** The toolbar's tab-history Previous/Next buttons (Toolbar.tsx). */
+/** The gear menu's tab-history Previous/Next items (GearMenuActions.tsx). */
 export function navigateTabHistory(direction: 'prev' | 'next'): TestStep
 {
   return {
     kind: 'action',
-    label: `Click tab history "${direction === 'prev' ? 'Previous' : 'Next'}" (toolbar)`,
+    label: `Click tab history "${direction === 'prev' ? 'Previous' : 'Next'}" (gear menu)`,
     run: async (ctx) =>
     {
       await tabHistoryManagerProxy.navigate(ctx.windowId, direction === 'prev' ? -1 : 1);

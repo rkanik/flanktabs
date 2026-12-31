@@ -17,17 +17,9 @@ export interface Space
   color: string;                          // Chrome color name or hex (e.g. 'blue', '#FF5733')
   bookmarkFolderPath: string;             // e.g. "Bookmarks Bar/Work" (legacy, may contain '/')
   bookmarkFolderSegments?: string[];      // structured path e.g. ["Bookmarks Bar", "A/B"] - unambiguous
-  /**
-   * When true/undefined, sidebar bg uses the global Settings colour.
-   * When false, uses `bgColor` (hex) instead.
-   */
-  followGlobalBg?: boolean;
-  /** Hex sidebar background when followGlobalBg is false. */
+  /** Hex sidebar background from the space menu palette. Missing = default charcoal. */
   bgColor?: string;
 }
-
-/** chrome.storage.local key for the global sidebar background hex (empty = default). */
-export const SIDEBAR_BG_COLOR_KEY = 'sidebar-bg-color';
 
 // Special "All" space - not stored, always prepended to allSpaces at runtime
 export const ALL_SPACE: Space = {
@@ -92,20 +84,6 @@ export const SpaceMessageAction = {
    */
   DEASSOCIATE_TAB: 'deassociate-tab',
 
-  /**
-   * Content script / background → sidebar.
-   *
-   * Page theme colour for the active tab (feature 036).
-   * Content script payload: { themeColor, accent?, dark, href }
-   * Background broadcast payload: { windowId, tabId, themeColor, accent?, dark }
-   */
-  THEME_COLOR_UPDATED: 'theme-color-updated',
-
-  /**
-   * Sidebar → background. Reply: { themeColor, accent?, dark }
-   * Payload: { tabId: number }
-   */
-  GET_ACTIVE_TAB_THEME_COLOR: 'get-active-tab-theme-color',
 } as const;
 
 // Type for the action values

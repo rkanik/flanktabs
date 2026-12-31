@@ -138,14 +138,13 @@ Array<{
   color: string,
   bookmarkFolderPath: string,
   bookmarkFolderSegments?: string[],
-  followGlobalBg?: boolean,  // sidebar bg; missing/true = follow global
-  bgColor?: string           // hex override when followGlobalBg is false
+  bgColor?: string           // hex sidebar bg from space menu palette
 }>
 ```
 - Owner: `src/hooks/useSpaces.ts`
 - Consumers: `src/contexts/SpacesContext.tsx`, `src/background.ts` (debug)
 - Instances: 1 per extension (shared across windows)
-- Note: Sidebar bg resolve order in feature `034-sidebar-background-color.md`.
+- Note: Missing `bgColor` uses default charcoal. See feature `037-shadcn-space-palette.md`.
 
 ### `lastActiveSpaceId`
 Last selected space id (survives browser restart)
@@ -157,25 +156,24 @@ string  // Space.id, or 'all'
 - Instances: 1 per extension
 - Note: Written on every `setActiveSpace`. Used only when session storage is empty (browser restart). See `docs/decisions/2026-11-18-restore-last-active-space-on-cold-start.md`.
 
-### `sidebar-bg-color`
-Global sidebar background colour
+### `sidebar-all-bg-color`
+Sidebar background hex for the All space
 ```typescript
-string  // hex e.g. "#1e293b", or empty for default white / gray-900
+string  // hex e.g. "#0d1117", or empty for default charcoal
 ```
-- Owner: `src/App.tsx` (via `useChromeLocalStorage`)
-- Consumers: `src/App.tsx` (`AppContainer`), `src/components/SettingsDialog.tsx`
+- Owner: `src/contexts/SpacesContext.tsx`
+- Consumers: `src/App.tsx` (`AppContainer`), space menu palette
 - Instances: 1 per extension
-- Note: Per-space override via `Space.followGlobalBg` / `Space.bgColor`. See feature 034.
+- Note: All is not stored in `spaces`. See feature 037.
 
-### `sidebar-active-tab-tint`
-Soft-tint sidebar shell from the active tab favicon when no solid background is resolved
+### `sidebar-bg-palette-migrated`
+One-time flag after moving old global / follow-global colours onto per-space palette fields
 ```typescript
-boolean  // default true
+boolean
 ```
-- Owner: `src/App.tsx` (via `useChromeLocalStorage`)
-- Consumers: `src/App.tsx` (`AppContainer` + `useActiveTabTint`), `src/components/SettingsDialog.tsx`
+- Owner: `src/utils/sidebarBackground.ts` (`SidebarBackgroundMigrator`)
+- Consumers: background startup and sidebar `App.tsx`
 - Instances: 1 per extension
-- Note: Skipped when `resolveSidebarBgColor` returns a hex. Colour source is the page (`theme-color` / body background), then favicon. See feature 036.
 
 ### `sidebar-layout-density`
 Row / padding density for the sidebar tree

@@ -88,6 +88,8 @@ export const BookmarkTabsProvider = ({ children }: BookmarkTabsProviderProps) =>
   const [isInitialized, setIsInitialized] = useState(false);
 
   const isRebuilding = useRef(false);
+  const tabToItemRef = useRef(tabToItem);
+  tabToItemRef.current = tabToItem;
 
   // Get current window ID on mount
   useEffect(() =>
@@ -213,54 +215,51 @@ export const BookmarkTabsProvider = ({ children }: BookmarkTabsProviderProps) =>
   // Helper to remove association for a tab
   const removeLocalTabAssociation = useCallback((tabId: number, windowId: number) =>
   {
+    const itemKey = tabToItemRef.current.get(tabId);
+    if (!itemKey) return;
+
     setTabToItem((prev) =>
     {
-      const itemKey = prev.get(tabId);
-      if (itemKey)
-      {
-        setItemToTab((prevIT) =>
-        {
-          const newMap = new Map(prevIT);
-          newMap.delete(itemKey);
-          return newMap;
-        });
-
-        // Clean up title / url
-        setTabTitles((prevTitles) =>
-        {
-          const newMap = new Map(prevTitles);
-          newMap.delete(tabId);
-          return newMap;
-        });
-        setTabUrls((prevUrls) =>
-        {
-          const newMap = new Map(prevUrls);
-          newMap.delete(tabId);
-          return newMap;
-        });
-
-        // Clean up audible state
-        if (import.meta.env.DEV)
-        {
-          console.log(`[removeLocalTabAssociation] cleaned up audibleTabs for tab=${tabId}`);
-        }
-        setAudibleTabs((prev) =>
-        {
-          const newSet = new Set(prev);
-          newSet.delete(tabId);
-          return newSet;
-        });
-
-        // Clean up from session storage and local backup
-        removeStoredAssociation(windowId, tabId);
-        removeTabAssociationBackup(windowId, itemKey);
-
-        const newMap = new Map(prev);
-        newMap.delete(tabId);
-        return newMap;
-      }
-      return prev;
+      const newMap = new Map(prev);
+      newMap.delete(tabId);
+      return newMap;
     });
+    setItemToTab((prevIT) =>
+    {
+      const newMap = new Map(prevIT);
+      newMap.delete(itemKey);
+      return newMap;
+    });
+
+    // Clean up title / url
+    setTabTitles((prevTitles) =>
+    {
+      const newMap = new Map(prevTitles);
+      newMap.delete(tabId);
+      return newMap;
+    });
+    setTabUrls((prevUrls) =>
+    {
+      const newMap = new Map(prevUrls);
+      newMap.delete(tabId);
+      return newMap;
+    });
+
+    // Clean up audible state
+    if (import.meta.env.DEV)
+    {
+      console.log(`[removeLocalTabAssociation] cleaned up audibleTabs for tab=${tabId}`);
+    }
+    setAudibleTabs((prev) =>
+    {
+      const newSet = new Set(prev);
+      newSet.delete(tabId);
+      return newSet;
+    });
+
+    // Clean up from session storage and local backup
+    removeStoredAssociation(windowId, tabId);
+    removeTabAssociationBackup(windowId, itemKey);
   }, []);
 
   // Listen for tab removal
@@ -268,9 +267,23 @@ export const BookmarkTabsProvider = ({ children }: BookmarkTabsProviderProps) =>
   {
     if (currentWindowId === null) return;
 
-    const handleTabRemoved = (tabId: number) =>
+    const handleTabRemoved = (tabId: number, removeInfo: chrome.tabs.TabRemoveInfo) =>
     {
+      // Ignore tabs closed in other windows
+      if (removeInfo.windowId !== currentWindowId) return;
+
       removeLocalTabAssociation(tabId, currentWindowId);
+
+      // Closing the active tab does not always deliver a fresh onActivated first
+      setActiveTabId((prev) => (prev === tabId ? null : prev));
+      chrome.tabs.query({ active: true, windowId: currentWindowId }, (tabs) =>
+      {
+        const nextActiveId = tabs[0]?.id;
+        if (nextActiveId !== undefined)
+        {
+          setActiveTabId(nextActiveId);
+        }
+      });
     };
 
     chrome.tabs?.onRemoved?.addListener(handleTabRemoved);
@@ -398,6 +411,8 @@ export const BookmarkTabsProvider = ({ children }: BookmarkTabsProviderProps) =>
   {
     const handleTabActivated = (activeInfo: chrome.tabs.TabActiveInfo) =>
     {
+      // Keep the sidebar in sync with this window only
+      if (currentWindowId !== null && activeInfo.windowId !== currentWindowId) return;
       setActiveTabId(activeInfo.tabId);
     };
 
@@ -416,7 +431,7 @@ export const BookmarkTabsProvider = ({ children }: BookmarkTabsProviderProps) =>
     {
       chrome.tabs?.onActivated?.removeListener(handleTabActivated);
     };
-  }, []);
+  }, [currentWindowId]);
 
   // Store association in session storage and local backup
   // tabUrl and tabIndex can be passed directly (e.g. from tab creation callback) to avoid

@@ -205,24 +205,11 @@ export const SpaceBar: React.FC<SpaceBarProps> = ({
 
   return (
     <>
-      <div className="flex items-stretch border-t border-gray-200/60 dark:border-gray-700/60">
-        {/* Vertical "SPACE" label */}
-        <div className="flex items-center justify-center px-0.5">
-          <span
-            className="text-[8px] font-medium text-gray-400 dark:text-gray-500 tracking-wide"
-            style={{
-              writingMode: 'vertical-lr',
-              transform: 'rotate(180deg)',
-            }}
-          >
-            SPACE
-          </span>
-        </div>
-
+      <div className="mx-3 mb-3 mt-1 flex items-center rounded-full border border-border bg-muted/70 px-1 py-1">
         {/* Horizontal scrollable space icons */}
         <div
           ref={scrollContainerRef}
-          className="flex-1 flex items-center gap-1.5 px-1 py-1 overflow-x-auto"
+          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-1"
           style={{ scrollbarWidth: 'none' }}
           data-dnd-zone="spaceBar"
         >
@@ -260,10 +247,9 @@ export const SpaceBar: React.FC<SpaceBarProps> = ({
             onClick={onCreateSpace}
             title="Create new space"
             className={clsx(
-              "p-1.5 rounded",
-              "text-gray-500 dark:text-gray-400",
-              "hover:text-gray-900 dark:hover:text-gray-100",
-              "hover:bg-gray-200 dark:hover:bg-gray-700",
+              "rounded-full p-1.5",
+              "text-muted-foreground",
+              "hover:bg-muted hover:text-foreground",
               "transition-all duration-150",
               "focus:outline-none"
             )}

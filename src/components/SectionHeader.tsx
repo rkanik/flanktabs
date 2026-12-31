@@ -2,7 +2,7 @@ import React, { ReactNode, useRef } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import * as ContextMenu from './menu/ContextMenu';
 import { getIndentPadding } from '../utils/indent';
-import { useLayoutDensity } from '../contexts/LayoutDensityContext';
+import { useLayout, useLayoutDensity } from '../contexts/LayoutDensityContext';
 
 interface SectionHeaderProps
 {
@@ -10,10 +10,10 @@ interface SectionHeaderProps
   icon?: ReactNode;
   menuContent: ReactNode;
   menuTitle?: string;
-  fontSize?: number;  // Optional custom font size in px
-  showMenuButton?: boolean;  // Show "..." button (default true). When false, use right-click for menu.
-  textClassName?: string;  // Optional custom text color classes (overrides default gray)
-  labelClassName?: string;  // Optional extra classes for the label span (e.g. font-bold)
+  fontSize?: number;
+  showMenuButton?: boolean;
+  textClassName?: string;
+  labelClassName?: string;
 }
 
 export const SectionHeader: React.FC<SectionHeaderProps> = ({
@@ -28,9 +28,9 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 }) =>
 {
   const density = useLayoutDensity();
+  const layout = useLayout();
   const menuJustClosedRef = useRef(false);
 
-  // Handler for menu button mousedown - detect if menu is open before it closes
   const handleMenuButtonMouseDown = (
     _e: React.MouseEvent<HTMLButtonElement>,
     isMenuOpen: boolean
@@ -42,14 +42,12 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
     }
   };
 
-  // Handler for menu button click
   const handleMenuButtonClick = (
     e: React.MouseEvent<HTMLButtonElement>,
     openMenu: (x: number, y: number) => void
   ) =>
   {
     e.stopPropagation();
-    // If menu was just closed by mousedown, don't reopen
     if (menuJustClosedRef.current)
     {
       menuJustClosedRef.current = false;
@@ -59,29 +57,54 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
     openMenu(rect.right, rect.bottom);
   };
 
-  const defaultTextColor = 'text-gray-500 dark:text-gray-400';
+  const defaultTextColor = 'text-muted-foreground';
+  const isSpaceTitle = !!icon;
 
-  const headerContent = (
-    <div
-      className={`group relative flex items-center py-1 rounded select-none outline-none border-2 border-transparent ${textClassName ?? defaultTextColor}`}
-      style={{
-        paddingLeft: `${getIndentPadding(0, density)}px`,
-        paddingRight: '8px',
-        ...(fontSize ? { fontSize: `${fontSize}px` } : {})
-      }}
-    >
+  // Space title keeps its larger label. Section labels match tree row height and indent.
+  const rowClass = isSpaceTitle
+    ? `group relative mx-1 flex items-center rounded-lg py-1.5 select-none outline-none ${textClassName ?? defaultTextColor}`
+    : `group relative mx-1 flex items-center rounded-lg select-none outline-none ${layout.ROW_HEIGHT_CLASS} ${textClassName ?? defaultTextColor}`;
+
+  const headerPadStyle = {
+    paddingLeft: `${getIndentPadding(0, density)}px`,
+    paddingRight: '8px',
+    ...(fontSize ? { fontSize: `${fontSize}px` } : {})
+  };
+
+  const headerLabel = (
+    <>
+      {!isSpaceTitle && (
+        <>
+          <div
+            className="flex h-full shrink-0 items-center justify-center"
+            style={{ width: layout.CHEVRON_WIDTH }}
+          />
+          <div
+            className="shrink-0"
+            style={{ width: layout.ICON_WIDTH, marginRight: layout.GAP }}
+          />
+        </>
+      )}
       {icon && (
-        <span className="flex-shrink-0 mr-1.5 flex items-center">
+        <span className="mr-2 flex flex-shrink-0 items-center">
           {icon}
         </span>
       )}
       <span className={`flex-1 ${labelClassName ?? ''}`}>
         {label}
       </span>
+    </>
+  );
+
+  const headerContent = (
+    <div
+      className={rowClass}
+      style={headerPadStyle}
+    >
+      {headerLabel}
     </div>
   );
 
-  // When showMenuButton is false, use right-click (ContextMenu.Trigger)
   if (!showMenuButton)
   {
     return (
@@ -98,35 +121,43 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
     );
   }
 
-  // When showMenuButton is true, use button click
   return (
     <ContextMenu.Root>
       {({ open: openMenu, isOpen: isMenuOpen }) => (
         <>
           <div
-            className={`group relative flex items-center py-1 rounded select-none outline-none border-2 border-transparent ${textClassName ?? defaultTextColor}`}
-            style={{
-              paddingLeft: `${getIndentPadding(0, density)}px`,
-              paddingRight: '8px',
-              ...(fontSize ? { fontSize: `${fontSize}px` } : {})
-            }}
+            className={rowClass}
+            style={headerPadStyle}
           >
+            {!isSpaceTitle && (
+              <>
+                <div
+                  className="flex h-full shrink-0 items-center justify-center"
+                  style={{ width: layout.CHEVRON_WIDTH }}
+                />
+                <div
+                  className="shrink-0"
+                  style={{ width: layout.ICON_WIDTH, marginRight: layout.GAP }}
+                />
+              </>
+            )}
             {icon && (
-              <span className="flex-shrink-0 mr-1.5 flex items-center">
+              <span className="mr-2 flex flex-shrink-0 items-center">
                 {icon}
               </span>
             )}
-            <span className="flex-1">
+            <span className={`flex-1 ${isSpaceTitle ? 'text-foreground' : ''} ${labelClassName ?? ''}`}>
               {label}
             </span>
             <button
+              type="button"
               onMouseDown={(e) => handleMenuButtonMouseDown(e, isMenuOpen)}
               onClick={(e) => handleMenuButtonClick(e, openMenu)}
-              className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400"
+              className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               title={menuTitle}
               aria-label={menuTitle}
             >
-              <MoreHorizontal size={Math.max(fontSize ?? 14, 14)} />
+              <MoreHorizontal size={Math.max(fontSize ?? 14, 16)} />
             </button>
           </div>
           <ContextMenu.Portal>

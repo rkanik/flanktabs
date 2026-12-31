@@ -202,6 +202,11 @@ export interface DropData
   depth?: number;           // for indent calculation
   parentId?: string;        // parent container ID
   index?: number;           // position in parent for reordering
+  /**
+   * Skip pointer-based before/after/into math and always use this position.
+   * Used by the hidden space-root drop surfaces, which append into the folder.
+   */
+  forceDropPosition?: Exclude<DropPosition, null>;
 }
 
 // ============================================================================

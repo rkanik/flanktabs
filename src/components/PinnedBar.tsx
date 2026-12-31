@@ -216,7 +216,7 @@ export const PinnedBar = ({
 
   return (
     <div
-      className="flex flex-wrap gap-1.5 px-2 py-1.5 border-b border-gray-200/60 dark:border-gray-700/60"
+      className="flex flex-wrap gap-2 px-3 py-2"
       data-dnd-zone="pinnedBar"
     >
       {visiblePinnedSites.map((site, index) => (
@@ -244,7 +244,7 @@ export const PinnedBar = ({
           onMoveToNewWindow={bookmarkOpenMode === 'arc' ? movePinnedToNewWindow : undefined}
           onMoveToTabs={bookmarkOpenMode === 'arc' ? deassociatePinnedTab : undefined}
           isLoaded={bookmarkOpenMode === 'arc' ? isPinnedLoaded(site.id) : false}
-          isActive={bookmarkOpenMode === 'arc' ? isPinnedActive(site.id) : false}
+          isActive={bookmarkOpenMode === 'arc' ? (isPinnedActive(site.id) && isPinnedLoaded(site.id)) : false}
           isAudible={bookmarkOpenMode === 'arc' ? isPinnedAudible(site.id) : false}
           isDrifted={bookmarkOpenMode === 'arc' ? isPinnedDrifted(site.id, site.url) : false}
           iconSize={iconSize}

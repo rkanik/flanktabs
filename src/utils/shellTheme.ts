@@ -43,7 +43,6 @@ export function applyDocumentTheme(options: {
   root.classList.toggle('dark', options.dark);
   root.style.setProperty('--shell-base', options.shellBase);
   if (options.accent) root.style.setProperty('--tab-accent', options.accent);
-  else root.style.removeProperty('--tab-accent');
-  if (options.tinted) root.dataset.tint = 'on';
-  else delete root.dataset.tint;
+  else root.style.setProperty('--tab-accent', '#2dd4bf');
+  delete root.dataset.tint;
 }

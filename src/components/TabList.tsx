@@ -34,7 +34,7 @@ export type ResolveBookmarkDropTarget = (
   excludeId?: string
 ) => ExternalDropTarget | null;
 import { Toast } from './Toast';
-import { TreeRow } from './TreeRow';
+import { TreeRow, TREE_ROW_ACTION_BUTTON_CLASS } from './TreeRow';
 import { FolderPickerDialog } from './FolderPickerDialog';
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 import { CloseTabAction } from '../actions/closeTabAction';
@@ -151,7 +151,7 @@ const TabRow = forwardRef<HTMLDivElement, DraggableTabProps>(({
   );
 
   const actions = (
-    <div className="flex items-center opacity-0 group-hover:opacity-100 bg-white dark:bg-gray-900 rounded">
+    <div className="flex items-center">
       {onPin && tab.url && !tab.pinned && (
         <button
           onPointerDown={(e) => e.stopPropagation()}
@@ -160,11 +160,11 @@ const TabRow = forwardRef<HTMLDivElement, DraggableTabProps>(({
             e.stopPropagation();
             onPin(tab.url!, tab.title || tab.url!, tab.favIconUrl);
           }}
-          className="p-1.5 hover:bg-gray-200 dark:hover:bg-gray-600 active:bg-gray-300 dark:active:bg-gray-500 rounded"
+          className={TREE_ROW_ACTION_BUTTON_CLASS}
           title="Pin"
           aria-label="Pin tab"
         >
-          <Pin size={14} className="text-gray-700 dark:text-gray-200" />
+          <Pin size={14} />
         </button>
       )}
       <button
@@ -174,10 +174,10 @@ const TabRow = forwardRef<HTMLDivElement, DraggableTabProps>(({
           e.stopPropagation();
           if (tab.id) onClose(tab.id);
         }}
-        className="p-1.5 hover:bg-gray-200 dark:hover:bg-gray-600 active:bg-gray-300 dark:active:bg-gray-500 rounded"
+        className={TREE_ROW_ACTION_BUTTON_CLASS}
         aria-label="Close tab"
       >
-        <X size={14} className="text-gray-700 dark:text-gray-200" />
+        <X size={14} />
       </button>
     </div>
   );
@@ -504,7 +504,7 @@ const DroppableNewTabRow = forwardRef<HTMLDivElement, DroppableNewTabRowProps>(
           "cursor-pointer",
           showDropInto
             ? "bg-blue-100 dark:bg-blue-900/50 text-gray-700 dark:text-gray-200"
-            : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+            : "text-muted-foreground hover:text-foreground"
         )}
         data-dnd-id="end-of-list"
       >

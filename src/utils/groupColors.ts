@@ -170,32 +170,6 @@ export const getHexColorStyle = (hex: string): HexColorStyle =>
 };
 
 // =============================================================================
-// Space background color
-// =============================================================================
-
-/**
- * Resolve the sidebar background hex for the active Space.
- * Returns null when the default Tailwind neutral background should be used.
- * All space always follows global (no per-space override).
- */
-export const resolveSidebarBgColor = (
-  activeSpace: { id: string; followGlobalBg?: boolean; bgColor?: string },
-  globalBgColor: string
-): string | null =>
-{
-  const hexOk = (v: string | undefined): v is string =>
-    !!v && /^#[0-9A-Fa-f]{6}$/.test(v);
-
-  // Per-space override (not All)
-  if (activeSpace.id !== 'all' && activeSpace.followGlobalBg === false)
-  {
-    return hexOk(activeSpace.bgColor) ? activeSpace.bgColor : null;
-  }
-
-  return hexOk(globalBgColor) ? globalBgColor : null;
-};
-
-// =============================================================================
 // Tailwind JIT safelist
 //
 // Tailwind's scanner needs complete class name strings to generate the CSS.

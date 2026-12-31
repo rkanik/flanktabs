@@ -2,6 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 173 80% 40%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 173 80% 40%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 216 28% 7%;
+    --foreground: 210 20% 96%;
+    --card: 216 24% 10%;
+    --card-foreground: 210 20% 96%;
+    --popover: 216 24% 10%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 173 70% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 215 20% 16%;
+    --secondary-foreground: 210 20% 96%;
+    --muted: 215 18% 16%;
+    --muted-foreground: 215 12% 65%;
+    --accent: 215 18% 16%;
+    --accent-foreground: 210 20% 96%;
+    --destructive: 0 62.8% 40%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 215 16% 20%;
+    --input: 215 16% 20%;
+    --ring: 173 70% 45%;
+  }
+}
+
 html, body, #root {
   height: 100%;
   margin: 0;
@@ -29,50 +76,24 @@ html, body, #root {
 }
 
 /*
- * Shell colour is set inline from the page (or a solid user hex).
+ * Shell colour is set inline from the space palette (or the mock default).
  * Foreground follows the `dark` class on <html> (Tailwind darkMode: 'class').
  */
 .sidebar-shell {
-  --tab-tint: var(--shell-base, #ffffff);
-  --tab-accent: #3b82f6;
-  --shell-base: #ffffff;
+  --shell-base: #0d1117;
+  --tab-accent: #2dd4bf;
   background-color: var(--shell-base);
-  transition: background-color 0.35s ease;
+  transition: background-color 0.2s ease;
 }
 
-html.dark .sidebar-shell {
-  --shell-base: #111827;
+.sidebar-shell .shell-selected {
+  background-color: color-mix(in srgb, var(--tab-accent) 28%, transparent);
 }
 
-/*
- * Frosted chrome for menus and dialogs only. Fills from the same shell colour
- * so it does not paint a separate grey slab.
- */
-.glass-chrome {
-  background: color-mix(in srgb, var(--shell-base, #ffffff) 82%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+.sidebar-shell .shell-active {
+  background-color: color-mix(in srgb, #1b2430 88%, var(--shell-base));
 }
 
-html.dark .glass-chrome {
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass-chrome {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: var(--shell-base, #ffffff);
-  }
-}
-
-/* Active / selected rows follow the page accent when tint is on */
-html[data-tint='on'] .shell-selected {
-  background-color: color-mix(in srgb, var(--tab-accent) 34%, transparent);
-  color: inherit;
-}
-
-html[data-tint='on'] .shell-active {
-  background-color: color-mix(in srgb, var(--tab-accent) 20%, transparent);
+html:not(.dark) .sidebar-shell .shell-active {
+  background-color: color-mix(in srgb, var(--tab-accent) 16%, var(--shell-base));
 }

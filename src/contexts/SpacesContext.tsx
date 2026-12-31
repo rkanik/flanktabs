@@ -8,6 +8,7 @@ import { spaceWindowStateProxy } from '../managers/proxies/spaceWindowStateProxy
 import { useSpaceWindowState } from '../hooks/useSpaceWindowState';
 import { spaceManagerProxy } from '../managers/proxies/spaceManagerProxy';
 import { useSpaces } from '../hooks/useSpaces';
+import { ALL_SPACE_BG_KEY, isSidebarBgHex } from '../utils/sidebarBackground';
 
 // Re-export Space and ALL_SPACE so all existing imports from SpacesContext continue to work
 export type { Space } from '../utils/spaceMessages';
@@ -79,10 +80,12 @@ interface SpacesContextValue
     color: string,
     bookmarkFolderPath: string,
     bookmarkFolderSegments: string[],
-    followGlobalBg?: boolean,
     bgColor?: string
   ) => Space;
   updateSpace: (id: string, updates: Partial<Omit<Space, 'id'>>) => void;
+  /** Empty hex clears the stored palette colour. All uses a separate storage key. */
+  setSpaceBackground: (spaceId: string, hex: string) => void;
+  allSpaceBgColor: string;
   updateSpaceFolderPaths: (updates: { id: string; bookmarkFolderPath: string; bookmarkFolderSegments: string[] }[]) => void;
   deleteSpace: (id: string) => Promise<void>;
   moveSpace: (activeId: string, overId: string) => void;
@@ -149,6 +152,7 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // SPACES_CHANGED broadcast now, not a chrome.storage.onChanged listener)
   // ---------------------------------------------------------------------------
   const spaces = useSpaces();
+  const [allSpaceBgColor, setAllSpaceBgColor] = useState('');
 
   // ---------------------------------------------------------------------------
   // Per-window state (read-only mirror of spaceWindowStateProxy's store,
@@ -193,6 +197,28 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   }, []);
 
+  // Load All-space palette colour and keep it in sync across windows
+  useEffect(() =>
+  {
+    chrome.storage.local.get(ALL_SPACE_BG_KEY, (result) =>
+    {
+      const value = result[ALL_SPACE_BG_KEY];
+      setAllSpaceBgColor(typeof value === 'string' ? value : '');
+    });
+
+    const onChanged = (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      area: string
+    ) =>
+    {
+      if (area !== 'local' || !changes[ALL_SPACE_BG_KEY]) return;
+      const next = changes[ALL_SPACE_BG_KEY].newValue;
+      setAllSpaceBgColor(typeof next === 'string' ? next : '');
+    };
+    chrome.storage.onChanged.addListener(onChanged);
+    return () => chrome.storage.onChanged.removeListener(onChanged);
+  }, []);
+
   // ---------------------------------------------------------------------------
   // Space CRUD operations
   // ---------------------------------------------------------------------------
@@ -203,7 +229,6 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     color: string,
     bookmarkFolderPath: string,
     bookmarkFolderSegments: string[],
-    followGlobalBg?: boolean,
     bgColor?: string
   ): Space =>
   {
@@ -219,8 +244,7 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       color,
       bookmarkFolderPath,
       bookmarkFolderSegments,
-      followGlobalBg: followGlobalBg ?? true,
-      ...(followGlobalBg === false && bgColor ? { bgColor } : {}),
+      ...(isSidebarBgHex(bgColor) ? { bgColor } : {}),
     };
 
     // Read the store snapshot at call time, not the render-captured `spaces`
@@ -260,8 +284,8 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     {
       if (s.id !== id) return s;
       const next: Space = { ...s, ...updates };
-      // Drop override colour when following global so it cannot leak back later
-      if (next.followGlobalBg !== false)
+      // Empty or invalid hex means Default — drop the stored colour
+      if (updates.bgColor !== undefined && !isSidebarBgHex(next.bgColor))
       {
         delete next.bgColor;
       }
@@ -296,6 +320,21 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     }
   }, [getSpaceById, windowId]);
+
+  const setSpaceBackground = useCallback((spaceId: string, hex: string) =>
+  {
+    const nextHex = isSidebarBgHex(hex) ? hex : '';
+
+    // All is not stored in the spaces array
+    if (spaceId === 'all')
+    {
+      setAllSpaceBgColor(nextHex);
+      chrome.storage.local.set({ [ALL_SPACE_BG_KEY]: nextHex });
+      return;
+    }
+
+    updateSpace(spaceId, { bgColor: nextHex });
+  }, [updateSpace]);
 
   // Batch-update folder path + segments for multiple spaces at once (e.g. after a folder rename)
   const updateSpaceFolderPaths = useCallback((updates: { id: string; bookmarkFolderPath: string; bookmarkFolderSegments: string[] }[]) =>
@@ -587,6 +626,8 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     windowId,
     createSpace,
     updateSpace,
+    setSpaceBackground,
+    allSpaceBgColor,
     updateSpaceFolderPaths,
     deleteSpace,
     moveSpace,
@@ -608,6 +649,8 @@ export const SpacesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     windowId,
     createSpace,
     updateSpace,
+    setSpaceBackground,
+    allSpaceBgColor,
     updateSpaceFolderPaths,
     deleteSpace,
     moveSpace,

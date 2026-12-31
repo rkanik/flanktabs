@@ -990,12 +990,12 @@ export const C2G_HISTORY_DROPDOWN_GESTURE: TestCase = {
     pause(
       'Manual step: open the history dropdown and pick its top entry',
       [
-        'Press and hold the toolbar\'s "Previous" (back arrow) button for about half a second, until a dropdown appears.',
-        'Check every row shows a title, and either a favicon or a small grey square where one is missing (Toolbar.tsx falls back to that square, so a grey one is not a failure). The titles all read the same because these are example.com test tabs - that is expected.',
-        'Click the TOP row. The list is most-recent-first, so that is the tab activated just before the current one.',
+        'Open the gear menu. Previous-used history rows appear under "Previous used tab".',
+        'Check every row shows a title, and either a favicon or a small grey square where one is missing. The titles all read the same because these are example.com test tabs - that is expected.',
+        'Click the TOP history row under Previous. The list is most-recent-first, so that is the tab activated just before the current one.',
         'Come back to the sidebar and answer below.',
       ],
-      'Did the dropdown appear on the hold, and did every row show a title plus either a favicon or the grey fallback square?'
+      'Did the gear menu list previous tabs, and did every row show a title plus either a favicon or the grey fallback square?'
     ),
 
     // Clicking the top row runs the same navigateToIndex C.2d calls directly,
@@ -1008,11 +1008,11 @@ export const C2G_HISTORY_DROPDOWN_GESTURE: TestCase = {
     pause(
       'Manual step: quick-click Previous, do not hold',
       [
-        'Click the toolbar\'s "Previous" button and release immediately.',
-        'No dropdown should appear - a quick click navigates instead of opening the list.',
+        'Open the gear menu and click "Previous used tab".',
+        'The sidebar should navigate to the previous used tab.',
         'Come back to the sidebar and answer below.',
       ],
-      'Did the quick click navigate WITHOUT opening the dropdown?'
+      'Did "Previous used tab" navigate to the previous tab?'
     ),
 
     // The history index sits on tab2 after the dropdown jump, so one step back
@@ -1028,12 +1028,12 @@ export const C2G_HISTORY_DROPDOWN_GESTURE: TestCase = {
     pause(
       'Manual step: open the dropdown, then dismiss it with a click',
       [
-        'Press and hold "Previous" until the dropdown appears.',
-        'Click "Previous" once, normally, while the dropdown is still open.',
-        'The dropdown should close, and nothing should navigate.',
+        'Open the gear menu.',
+        'Click outside the menu without choosing an item.',
+        'The menu should close, and nothing should navigate.',
         'Come back to the sidebar and answer below.',
       ],
-      'Did the click dismiss the open dropdown without navigating anywhere?'
+      'Did dismissing the gear menu leave the current tab unchanged?'
     ),
 
     assertTabActive('tab1'),
@@ -1044,9 +1044,9 @@ export const C2G_HISTORY_DROPDOWN_GESTURE: TestCase = {
     pause(
       'Manual step: the same gesture on the Next button',
       [
-        'Press and hold the toolbar\'s "Next" (forward arrow) button until its dropdown appears.',
+        'Open the gear menu. Next-used history rows appear under "Next used tab".',
         'It should list the entries ahead of the current position, again with titles and favicons.',
-        'Click the TOP row.',
+        'Click the TOP next-history row.',
         'Come back to the sidebar and answer below.',
       ],
       'Did the Next dropdown list the entries AHEAD of the current position, with titles and favicons?'

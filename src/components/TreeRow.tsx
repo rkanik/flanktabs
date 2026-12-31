@@ -6,38 +6,33 @@ import { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities';
 import { getIndentStyle } from '../utils/indent';
 import { useLayout, useLayoutDensity } from '../contexts/LayoutDensityContext';
 
-// Shared ring style for hover and highlighted states
-const RING_HIGHLIGHT = 'ring-2 ring-inset ring-gray-300 dark:ring-gray-600';
-const RING_HIGHLIGHT_HOVER = 'hover:ring-2 hover:ring-inset hover:ring-gray-300 dark:hover:ring-gray-600';
+/** Circular hover actions inherit the row colour so they sit on any Space background. */
+export const TREE_ROW_ACTION_BUTTON_CLASS =
+  'flex h-6 w-6 items-center justify-center rounded-full text-current transition-colors hover:bg-foreground/15';
 
 export interface TreeRowProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   depth: number;
   title: React.ReactNode;
-  tooltip?: string;             // Native HTML title attribute for hover tooltip
+  tooltip?: string;
   icon?: React.ReactNode;
   isExpanded?: boolean;
   hasChildren?: boolean;
   onToggle?: (e: React.MouseEvent) => void;
-  // onClick, onContextMenu, onPointerEnter, onPointerLeave are covered by HTMLAttributes but we can keep specific overrides if needed
   isActive?: boolean;
-  isSelected?: boolean;     // Multi-selection highlight (same visual as isActive)
-  isHighlighted?: boolean;  // Show ring highlight (e.g. during context menu)
+  isSelected?: boolean;
+  isHighlighted?: boolean;
   isDragging?: boolean;
-  disableHoverBorder?: boolean; // Disable hover ring (e.g. during drag operations)
-  // Slots for extra content
-  leadingIndicator?: React.ReactNode; // Fixed at absolute left edge, before indent (e.g. speaker icon)
-  indicators?: React.ReactNode; // Content to the left of the title - CAREFUL: this will shift title
-  actions?: React.ReactNode;    // Content to the right of the title (hover actions)
-  badges?: React.ReactNode;     // Content after the title (e.g. tab count, pin)
-  children?: React.ReactNode;   // For absolute overlays like drop indicators
-  hideIcon?: boolean;           // Hide the icon slot entirely (removes space)
-
-  // DND props
+  disableHoverBorder?: boolean;
+  leadingIndicator?: React.ReactNode;
+  indicators?: React.ReactNode;
+  actions?: React.ReactNode;
+  badges?: React.ReactNode;
+  /** Open-tab dot, centered on the close button and faded out on hover. */
+  openIndicator?: boolean;
+  children?: React.ReactNode;
+  hideIcon?: boolean;
   dndAttributes?: DraggableAttributes;
   dndListeners?: SyntheticListenerMap;
-
-  // Custom styles
-  // className and style are in HTMLAttributes
 }
 
 export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
@@ -48,7 +43,6 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
   isExpanded,
   hasChildren,
   onToggle,
-  // Removed explicit handlers that are now in ...props or handled specifically if needed
   isActive,
   isSelected,
   isHighlighted,
@@ -58,13 +52,14 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
   indicators,
   actions,
   badges,
+  openIndicator,
   children,
   hideIcon,
   dndAttributes,
   dndListeners,
   className,
   style,
-  ...props // Capture remaining props (including those from ContextMenu.Trigger)
+  ...props
 }, ref) => {
   const layout = useLayout();
   const density = useLayoutDensity();
@@ -72,22 +67,18 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
   return (
     <div
       ref={ref}
-      {...props} // Spread standard HTML attributes and injected props first
+      {...props}
       {...dndAttributes}
       {...dndListeners}
       title={tooltip}
       className={clsx(
-        'group flex items-center rounded-md cursor-default select-none transition-colors relative pr-2 outline-none',
+        'group relative mx-1 flex cursor-default select-none items-center rounded-lg pr-0.5 outline-none transition-colors',
         layout.ROW_HEIGHT_CLASS,
-        // Selection style (brighter blue background)
-        isSelected && 'shell-selected bg-blue-200 dark:bg-blue-800/60 text-blue-800 dark:text-blue-50',
-        // Active tab: soft accent wash when the shell is tinted
-        isActive && !isSelected && 'shell-active text-gray-700 dark:text-gray-200',
-        // Default style (ring hover) - only when neither active nor selected, and hover not disabled
-        !isActive && !isSelected && !disableHoverBorder && `${RING_HIGHLIGHT_HOVER} text-gray-700 dark:text-gray-200`,
-        !isActive && !isSelected && disableHoverBorder && 'text-gray-700 dark:text-gray-200',
-        // Highlight ring (e.g. during context menu)
-        !isActive && !isSelected && isHighlighted && RING_HIGHLIGHT,
+        isSelected && 'shell-selected text-foreground',
+        isActive && !isSelected && 'shell-active text-foreground',
+        !isActive && !isSelected && !disableHoverBorder && 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+        !isActive && !isSelected && disableHoverBorder && 'text-muted-foreground',
+        !isActive && !isSelected && isHighlighted && 'bg-muted',
         isDragging && 'opacity-50',
         className
       )}
@@ -96,22 +87,32 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
         ...style,
       }}
     >
-      {/* Drop Indicators & Overlays */}
       {children}
 
+      {/* Left accent bar stays on the live tab even when the row is selected */}
+      {isActive && (
+        <div className="absolute bottom-1 left-0 top-1 w-[3px] rounded-full bg-teal-400" />
+      )}
 
-      {/* Leading Indicator - Fixed at absolute left edge (e.g. speaker icon) */}
+      {/* Indent guides for each ancestor level so nested folders keep a continuous line */}
+      {depth > 0 && Array.from({ length: depth }, (_, level) => (
+        <div
+          key={level}
+          className="pointer-events-none absolute bottom-0 top-0 w-px bg-border"
+          style={{ left: `${layout.BASE_PADDING_LEFT + level * layout.INDENT_STEP + 10}px` }}
+        />
+      ))}
+
       {leadingIndicator && (
-        <div className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center"
+        <div className="absolute left-2 top-1/2 flex -translate-y-1/2 items-center"
             style={{ width: layout.CHEVRON_WIDTH }}
         >
           {leadingIndicator}
         </div>
       )}
 
-      {/* Chevron Slot - Fixed Width */}
       <div
-        className="flex items-center justify-center shrink-0 h-full"
+        className="flex h-full shrink-0 items-center justify-center"
         style={{ width: layout.CHEVRON_WIDTH }}
       >
         {hasChildren && (
@@ -119,7 +120,7 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
             type="button"
             aria-label={isExpanded ? "Collapse" : "Expand"}
             aria-expanded={isExpanded}
-            className="w-full h-full flex items-center justify-center border-0 bg-transparent cursor-pointer hover:text-gray-900 dark:hover:text-white"
+            className="flex h-full w-full cursor-pointer items-center justify-center border-0 bg-transparent hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation();
               onToggle?.(e);
@@ -130,42 +131,65 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
         )}
       </div>
 
-      {/* Icon Slot - Fixed Width (hidden when hideIcon is true) */}
       {hideIcon ? (
         <div className="shrink-0" style={{ width: 0 }} />
       ) : (
         <div
-          className="flex items-center justify-center shrink-0"
+          className="flex shrink-0 items-center justify-center"
           style={{ width: layout.ICON_WIDTH, marginRight: layout.GAP }}
         >
           {icon}
         </div>
       )}
 
-      {/* Indicators (Left of Title) - Optional */}
-      {/* Use sparingly as this shifts alignment */}
       {indicators && (
-        <div className="flex items-center gap-1 shrink-0 mr-1">
+        <div className="mr-1 flex shrink-0 items-center gap-1">
           {indicators}
         </div>
       )}
 
-      {/* Title */}
-      <div className={clsx("flex-1 truncate min-w-0", isActive && "font-semibold underline underline-offset-2")}>
+      <div className={clsx(
+        "min-w-0 flex-1 truncate",
+        isActive && "font-medium text-teal-700 underline decoration-teal-500/80 underline-offset-2 dark:text-teal-300"
+      )}>
         {title}
       </div>
 
-      {/* Badges (Right of Title, visible always) */}
       {badges && (
-        <div className="flex items-center gap-1 shrink-0 ml-2">
+        <div className="ml-2 flex shrink-0 items-center gap-1">
           {badges}
         </div>
       )}
 
-      {/* Actions (Absolute positioned, overlays on right side) */}
-      {actions && (
-        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center pl-2">
-          {actions}
+      {(actions || openIndicator) && (
+        <div
+          className={clsx(
+            "relative ml-auto flex h-6 shrink-0 items-center justify-end",
+            // Keep the idle slot the size of the close circle so the open-tab dot can sit on it
+            openIndicator && "w-6"
+          )}
+        >
+          {actions && (
+            <div
+              className={clsx(
+                "flex items-center transition-opacity duration-150 ease-out",
+                openIndicator
+                  ? "absolute right-0 top-0 opacity-0 group-hover:opacity-100"
+                  : "opacity-0 group-hover:opacity-100"
+              )}
+            >
+              {actions}
+            </div>
+          )}
+          {openIndicator && (
+            <span
+              className="pointer-events-none absolute right-0 top-0 flex h-6 w-6 items-center justify-center transition-opacity duration-150 ease-out group-hover:opacity-0"
+              title="Tab open"
+              aria-label="Tab open"
+            >
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-teal-400" />
+            </span>
+          )}
         </div>
       )}
     </div>

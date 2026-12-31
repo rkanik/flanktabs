@@ -1,7 +1,13 @@
-import { ReactNode, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { useFontSize } from '../contexts/FontSizeContext';
+import { ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useFontSize } from '../contexts/FontSizeContext';
+import {
+  Dialog as ShadcnDialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 interface QuickDismissDialogProps {
   isOpen: boolean;
@@ -25,50 +31,31 @@ export const QuickDismissDialog = ({
 {
   const fontSize = useFontSize();
 
-  // Escape key handler
-  useEffect(() =>
-  {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) =>
-    {
-      if (e.key === 'Escape')
-      {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
-      style={{ fontSize: `${fontSize}px` }}
-      onClick={onClose}
-    >
-      <div
-        className={`bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full ${maxWidth} border border-gray-200 dark:border-gray-700 max-h-[calc(100vh-2rem)] flex flex-col my-auto`}
-        onClick={(e) => e.stopPropagation()}
+  return (
+    <ShadcnDialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent
+        hideClose
+        className={cn(
+          'flex max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden bg-popover p-0 text-popover-foreground',
+          maxWidth
+        )}
+        style={{ fontSize: `${fontSize}px` }}
       >
-        <div className="flex justify-between items-center p-3 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
-          <h3 className="font-medium text-gray-900 dark:text-gray-100">
-            {title}
-          </h3>
+        <DialogHeader className="flex flex-row items-center justify-between space-y-0 border-b border-border p-3 text-left">
+          <DialogTitle className="text-base font-medium">{title}</DialogTitle>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded text-gray-500"
+            className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <X size={16} />
           </button>
-        </div>
-        <div className="overflow-y-auto flex-1">
+        </DialogHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {children}
         </div>
-      </div>
-    </div>,
-    document.body
+      </DialogContent>
+    </ShadcnDialog>
   );
 };

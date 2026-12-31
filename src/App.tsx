@@ -30,20 +30,21 @@ import { ConfirmDeleteDialog } from './components/ConfirmDeleteDialog';
 import { SpacesProvider, Space, useSpacesContext } from './contexts/SpacesContext';
 import { SelectionProvider } from './contexts/SelectionContext';
 import { UnifiedDndProvider } from './contexts/UnifiedDndContext';
+import { SpaceRootActionsProvider, useSpaceRootActions } from './contexts/SpaceRootActionsContext';
+import { SpaceRootDropSurface, SPACE_ROOT_TITLE_DROP_ID } from './components/SpaceRootDropSurface';
 import { UnifiedDragOverlay } from './components/UnifiedDragOverlay';
 import { SpaceDialogs } from './components/SpaceDialogs';
 import { useFontSize } from './contexts/FontSizeContext';
 import { getIconUrl } from './utils/iconify';
 import { isEmoji } from './utils/emoji';
-import { GROUP_COLORS, resolveSidebarBgColor } from './utils/groupColors';
-import { SIDEBAR_BG_COLOR_KEY } from './utils/spaceMessages';
+import { resolveSidebarBgColor, SidebarBackgroundMigrator } from './utils/sidebarBackground';
 import { Settings, Info, Upload, Download, RefreshCw, LayoutGrid, Undo2, Sparkles, Newspaper, Mail, Heart } from 'lucide-react';
+import { GearMenuActions } from './components/GearMenuActions';
 import { SectionHeader } from './components/SectionHeader';
 import { SpaceContextMenuContent } from './components/SpaceContextMenuContent';
 import { useNewsCheck } from './hooks/useNewsCheck';
 import { lastAudibleTrackerProxy } from './managers/proxies/lastAudibleTrackerProxy';
 import { useFollowActiveTab } from './hooks/useFollowActiveTab';
-import { useActiveTabTint, usePrefersDark } from './hooks/useActiveTabTint';
 import { applyDocumentTheme, isDarkCssColor } from './utils/shellTheme';
 import { FollowActiveTabMode, FOLLOW_ACTIVE_TAB_KEY, DEFAULT_FOLLOW_ACTIVE_TAB_MODE, parseFollowActiveTabMode } from './utils/followActiveTab';
 import * as DropdownMenu from './components/menu/DropdownMenu';
@@ -233,13 +234,20 @@ interface SpaceTitleProps
 
 const SpaceTitle: React.FC<SpaceTitleProps> = ({ onEditSpace, onDeleteSpace, onCloseAllTabs }) =>
 {
-  const { activeSpace } = useSpacesContext();
+  const { activeSpace, allSpaceBgColor, setSpaceBackground } = useSpacesContext();
+  const { actions: spaceRootActions } = useSpaceRootActions();
+  const { findFolderBySegments } = useBookmarks();
   const fontSize = useFontSize();
-  const titleFontSize = fontSize - 1;
+  const titleFontSize = Math.max(fontSize + 2, 16);
   const iconSize = titleFontSize;
   const isAllSpace = activeSpace.id === 'all';
-  const colorStyle = GROUP_COLORS[activeSpace.color] ?? GROUP_COLORS.grey;
-
+  const currentBgHex = isAllSpace ? allSpaceBgColor : (activeSpace.bgColor ?? '');
+  const spaceFolderId = (!isAllSpace && activeSpace.bookmarkFolderSegments?.length)
+    ? findFolderBySegments(activeSpace.bookmarkFolderSegments)?.id
+    : undefined;
+  const folderActions = (spaceFolderId && spaceRootActions?.folderId === spaceFolderId)
+    ? spaceRootActions
+    : null;
   // Build icon element based on icon type
   const iconElement = isEmoji(activeSpace.icon) ? (
     // Emoji icons render as text
@@ -269,13 +277,16 @@ const SpaceTitle: React.FC<SpaceTitleProps> = ({ onEditSpace, onDeleteSpace, onC
   const menuContent = (
     <SpaceContextMenuContent
       isAllSpace={isAllSpace}
+      currentBgHex={currentBgHex}
+      onPickBg={(hex) => setSpaceBackground(activeSpace.id, hex)}
       onEdit={() => onEditSpace(activeSpace)}
       onDelete={() => onDeleteSpace(activeSpace)}
       onCloseAllTabs={() => onCloseAllTabs(activeSpace)}
+      folderActions={folderActions}
     />
   );
 
-  return (
+  const titleHeader = (
     <SectionHeader
       label={activeSpace.name}
       icon={iconElement}
@@ -283,10 +294,25 @@ const SpaceTitle: React.FC<SpaceTitleProps> = ({ onEditSpace, onDeleteSpace, onC
       menuTitle="Space options"
       fontSize={titleFontSize}
       showMenuButton={true}
-      textClassName={colorStyle.text}
-      labelClassName="font-bold"
+      textClassName="text-foreground"
+      labelClassName="font-semibold tracking-tight"
     />
   );
+
+  // Named spaces drop onto the title to add into the hidden root folder
+  if (spaceFolderId)
+  {
+    return (
+      <SpaceRootDropSurface
+        droppableId={SPACE_ROOT_TITLE_DROP_ID}
+        folderId={spaceFolderId}
+      >
+        {titleHeader}
+      </SpaceRootDropSurface>
+    );
+  }
+
+  return titleHeader;
 };
 
 // Wrapper that provides close tabs handler using hooks (must be inside providers)
@@ -490,66 +516,45 @@ const ArcImportDialogWrapper: React.FC<ImportDialogWrapperProps> = (props) =>
   );
 };
 
-// Wrapper div that applies global / per-space sidebar background colour,
-// plus optional active-tab favicon tint when no solid hex is set (feature 035).
+// Wrapper div that applies the active Space palette colour (or the mock default).
 // Must live inside SpacesProvider so it can read activeSpace from context.
 interface AppContainerProps
 {
-  sidebarBgColor: string;
   fontSize: number;
   followActiveTab: FollowActiveTabMode;
-  activeTabTint: boolean;
   children: React.ReactNode;
 }
 
 const AppContainer: React.FC<AppContainerProps> = ({
-  sidebarBgColor,
   fontSize,
   followActiveTab,
-  activeTabTint,
   children,
 }) =>
 {
-  const { activeSpace } = useSpacesContext();
+  const { activeSpace, allSpaceBgColor } = useSpacesContext();
   useFollowActiveTab(followActiveTab);
 
-  // Global hex, or per-space override when followGlobalBg is false (feature 034)
-  const resolvedBg = resolveSidebarBgColor(activeSpace, sidebarBgColor);
-  // Page colour only when no solid background wins
-  const tint = useActiveTabTint(activeTabTint && !resolvedBg);
-  const useTint = !resolvedBg && !!tint?.background;
-  const osDark = usePrefersDark();
-
-  const shellBase = resolvedBg
-    ?? (useTint ? tint!.background : (osDark ? '#111827' : '#ffffff'));
-  const shellDark = resolvedBg
-    ? isDarkCssColor(resolvedBg)
-    : useTint
-      ? tint!.dark
-      : osDark;
+  const shellBase = resolveSidebarBgColor(activeSpace, allSpaceBgColor);
+  const shellDark = isDarkCssColor(shellBase);
 
   useEffect(() =>
   {
     applyDocumentTheme({
       dark: shellDark,
       shellBase,
-      accent: useTint ? tint?.accent : undefined,
-      tinted: useTint,
+      tinted: false,
     });
-  }, [shellDark, shellBase, useTint, tint?.accent]);
+  }, [shellDark, shellBase]);
 
   const bgStyle: React.CSSProperties = {
     fontSize: `${fontSize}px`,
     backgroundColor: shellBase,
     ['--shell-base' as string]: shellBase,
-    ['--tab-tint' as string]: shellBase,
-    ...(useTint && tint?.accent ? { ['--tab-accent' as string]: tint.accent } : {}),
   };
 
   return (
     <div
-      className="sidebar-shell relative flex flex-col h-screen text-gray-900 dark:text-gray-100 overflow-hidden"
-      data-tint={useTint ? 'on' : undefined}
+      className="sidebar-shell relative flex flex-col h-screen text-foreground overflow-hidden"
       style={bgStyle}
     >
       {children}
@@ -623,19 +628,6 @@ function App() {
     false,
     { parse: (v) => v === 'true', serialize: (v) => v.toString() }
   );
-  const [sidebarBgColor, setSidebarBgColor] = useChromeLocalStorage(
-    SIDEBAR_BG_COLOR_KEY,
-    '',
-    { parse: (v) => v, serialize: (v) => v }
-  );
-  const [activeTabTint, setActiveTabTint] = useChromeLocalStorage(
-    'sidebar-active-tab-tint',
-    true,
-    {
-      parse: (v) => v !== 'false',
-      serialize: (v) => (v ? 'true' : 'false'),
-    }
-  );
   const [layoutDensity, setLayoutDensity] = useChromeLocalStorage<LayoutDensity>(
     'sidebar-layout-density',
     'compact',
@@ -649,11 +641,6 @@ function App() {
     DEFAULT_FOLLOW_ACTIVE_TAB_MODE,
     { parse: parseFollowActiveTabMode, serialize: (v) => v }
   );
-  const [showFilterArea, setShowFilterArea] = useLocalStorage(
-    'sidebar-show-filter-area',
-    false,
-    { parse: (v) => v === 'true', serialize: (v) => v.toString() }
-  );
   const [showSettings, setShowSettings] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showTestRunner, setShowTestRunner] = useState(false);
@@ -664,6 +651,14 @@ function App() {
 
   // Migrate old 'sidebar-has-seen-welcome' boolean to 'sidebar-last-seen-version'.
   // Writes to localStorage so useChromeLocalStorage can auto-migrate it to chrome.storage.local.
+  const bgMigrationDoneRef = useRef(false);
+  useEffect(() =>
+  {
+    if (bgMigrationDoneRef.current) return;
+    bgMigrationDoneRef.current = true;
+    void new SidebarBackgroundMigrator().migrate();
+  }, []);
+
   const migrationDoneRef = useRef(false);
   useEffect(() =>
   {
@@ -749,7 +744,6 @@ function App() {
     };
   }, []);
   const buttonRef = useRef<HTMLButtonElement>(null!);
-  const audioButtonRef = useRef<HTMLButtonElement>(null!);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const {
     pinnedSites,
@@ -776,8 +770,6 @@ function App() {
     setSpacesEnabled(newSettings.useSpaces);
     setArcSingleClickOpensTab(newSettings.arcSingleClickOpensTab);
     setAudioQuickJump(newSettings.audioQuickJump);
-    setSidebarBgColor(newSettings.sidebarBgColor);
-    setActiveTabTint(newSettings.activeTabTint);
     setLayoutDensity(newSettings.layoutDensity);
     setFollowActiveTab(newSettings.followActiveTab);
     setShowSettings(false);
@@ -982,12 +974,11 @@ function App() {
       <BookmarkTabsProvider>
       <SpacesProvider>
       <SelectionProvider>
+      <SpaceRootActionsProvider>
       <UnifiedDndProvider>
       <AppContainer
-        sidebarBgColor={sidebarBgColor}
         fontSize={fontSize}
         followActiveTab={followActiveTab}
-        activeTabTint={activeTabTint}
       >
       <SettingsDialog
         isOpen={showSettings}
@@ -1001,8 +992,6 @@ function App() {
           useSpaces: spacesEnabled,
           arcSingleClickOpensTab,
           audioQuickJump,
-          sidebarBgColor,
-          activeTabTint,
           layoutDensity,
           followActiveTab,
         }}
@@ -1057,7 +1046,7 @@ function App() {
       <DropdownMenu.Root
         open={showAudioDialog}
         onOpenChange={setShowAudioDialog}
-        anchorRef={audioButtonRef}
+        anchorRef={buttonRef}
       >
         <AudioTabsDropdown
           playingTabs={playingTabs}
@@ -1068,17 +1057,8 @@ function App() {
       {/* Toolbar */}
       <div ref={toolbarRef} className="relative">
         <Toolbar
-          filterLiveTabsActive={filterLiveTabs}
-          onFilterLiveTabsToggle={() =>
-          {
-            const newValue = !filterLiveTabs;
-            setFilterLiveTabs(newValue);
-          }}
-          onAudioDialogOpen={handleOpenAudioDialog}
-          onAudioTabJump={audioQuickJump ? handleJumpToAudioTab : undefined}
           onMenuToggle={() => setShowMenu(!showMenu)}
           menuButtonRef={buttonRef}
-          audioButtonRef={audioButtonRef}
           filterText={filterText}
           onFilterTextChange={handleFilterTextChange}
           savedFilters={savedFilters}
@@ -1088,15 +1068,6 @@ function App() {
           onApplyFilter={handleApplyFilter}
           onUpdateRecent={handleUpdateRecent}
           onShowToast={showToast}
-          showFilterArea={showFilterArea}
-          onToggleFilterArea={() => {
-            const newShowFilterArea = !showFilterArea;
-            setShowFilterArea(newShowFilterArea);
-            if (!newShowFilterArea)
-            {
-              setFilterText('');
-            }
-          }}
           hasUnreadNews={hasUnreadNews}
         />
 
@@ -1107,6 +1078,12 @@ function App() {
           anchorRef={buttonRef}
         >
           <DropdownMenu.Content align="end">
+            <GearMenuActions
+              filterLiveTabs={filterLiveTabs}
+              onFilterLiveTabsToggle={() => setFilterLiveTabs(!filterLiveTabs)}
+              onAudioDialogOpen={handleOpenAudioDialog}
+              onAudioTabJump={audioQuickJump ? handleJumpToAudioTab : undefined}
+            />
             {lastAction && (
               <>
                 <DropdownMenu.Item onSelect={handleUndo}>
@@ -1246,7 +1223,7 @@ function App() {
         addPin={addPin}
         iconSize={pinnedIconSize}
         bookmarkOpenMode={bookmarkOpenMode}
-        filterLiveTabs={showFilterArea && filterLiveTabs}
+        filterLiveTabs={filterLiveTabs}
         filterText={filterText}
         onPerformAction={performAction}
       />
@@ -1267,7 +1244,7 @@ function App() {
         bookmarkOpenMode={bookmarkOpenMode}
         arcSingleClickOpensTab={arcSingleClickOpensTab}
         onResolverReady={(fn) => { bookmarkDropResolverRef.current = fn; }}
-        filterLiveTabs={showFilterArea && filterLiveTabs}
+        filterLiveTabs={filterLiveTabs}
         filterText={filterText}
         tabGroupDisplayOrder={tabGroupDisplayOrder}
         onTabGroupDisplayOrderChange={setTabGroupDisplayOrder}
@@ -1288,7 +1265,6 @@ function App() {
         spaceToDelete={spaceToDelete}
         onCloseDeleteDialog={() => setShowSpaceDeleteDialog(false)}
         onPerformAction={performAction}
-        globalSidebarBgColor={sidebarBgColor}
       />
 
       {/* Space Bar - only shown when useSpaces is enabled */}
@@ -1334,6 +1310,7 @@ function App() {
       )}
       </AppContainer>
       </UnifiedDndProvider>
+      </SpaceRootActionsProvider>
       </SelectionProvider>
       </SpacesProvider>
       </BookmarkTabsProvider>

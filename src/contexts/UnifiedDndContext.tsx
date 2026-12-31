@@ -403,7 +403,7 @@ export const UnifiedDndProvider: React.FC<UnifiedDndProviderProps> = ({ children
 
     const isContainer = dropData.isFolder || dropData.isGroup ||
       (dropData.isContainerForFormat?.(format) ?? false);
-    const position = calculateDropPosition(
+    const position = dropData.forceDropPosition ?? calculateDropPosition(
       element as HTMLElement,
       pointerPositionRef.current.x,
       pointerPositionRef.current.y,
@@ -431,7 +431,7 @@ export const UnifiedDndProvider: React.FC<UnifiedDndProviderProps> = ({ children
 
     const isContainer = overData.isFolder || overData.isGroup ||
       (overData.isContainerForFormat?.(acceptedFormat) ?? false);
-    const position = calculateDropPosition(
+    const position = overData.forceDropPosition ?? calculateDropPosition(
       element as HTMLElement,
       pointerPositionRef.current.x,
       pointerPositionRef.current.y,

@@ -33,11 +33,11 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(
       <div
         ref={ref}
         className={clsx(
-          "flex items-center w-full px-3 py-1.5 text-left cursor-pointer outline-none",
-          "hover:bg-gray-100 dark:hover:bg-gray-700",
+          "flex items-center w-full whitespace-nowrap rounded-sm px-2 py-1.5 text-left cursor-pointer outline-none",
+          "hover:bg-accent hover:text-accent-foreground",
           danger
-            ? "text-red-500 dark:text-red-400"
-            : "text-gray-700 dark:text-gray-200",
+            ? "text-destructive"
+            : "text-popover-foreground",
           className
         )}
         onClick={handleClick}
@@ -57,7 +57,7 @@ export const Separator = forwardRef<HTMLDivElement, SeparatorProps>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={clsx("h-px my-1 bg-gray-200 dark:bg-gray-700", className)}
+      className={clsx("h-px my-1 bg-border", className)}
       {...props}
     />
   )
@@ -156,4 +156,4 @@ export const useViewportAdjust = (
 };
 
 // --- Menu container styling ---
-export const menuContainerClass = "fixed z-50 min-w-32 glass-chrome border border-gray-200/50 dark:border-gray-700/50 rounded-lg shadow-lg py-1";
+export const menuContainerClass = "fixed z-50 min-w-48 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md";

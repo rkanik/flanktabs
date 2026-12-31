@@ -1,8 +1,19 @@
 import { useState, useEffect, useRef } from 'react';
 import { Dialog } from './Dialog';
 import { FollowActiveTabMode } from '../utils/followActiveTab';
-import { SidebarBgColorControl } from './SidebarBgColorControl';
 import type { LayoutDensity } from '../utils/indent';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 export type BookmarkOpenMode = 'arc' | 'newTab' | 'activeTab';
 export type TabGroupDisplayOrder = 'groupsFirst' | 'groupsLast' | 'chromeOrder';
@@ -17,10 +28,6 @@ export interface SettingsValues {
   useSpaces: boolean;
   arcSingleClickOpensTab: boolean;
   audioQuickJump: boolean;
-  /** Global sidebar background hex, or empty for default. */
-  sidebarBgColor: string;
-  /** Soft-tint shell from active tab favicon when no solid bg. */
-  activeTabTint: boolean;
   /** Compact = current Arc density; relaxed = airier rows/padding. */
   layoutDensity: LayoutDensity;
   followActiveTab: FollowActiveTabMode;
@@ -41,7 +48,6 @@ export function SettingsDialog({
   settings,
   onApply,
 }: SettingsDialogProps) {
-  // Temporary state for the dialog
   const [tempFontSize, setTempFontSize] = useState(settings.fontSize);
   const [tempHideOtherBookmarks, setTempHideOtherBookmarks] = useState(settings.hideOtherBookmarks);
   const [tempTabGroupDisplayOrder, setTempTabGroupDisplayOrder] = useState(settings.tabGroupDisplayOrder);
@@ -50,22 +56,15 @@ export function SettingsDialog({
   const [tempUseSpaces, setTempUseSpaces] = useState(settings.useSpaces);
   const [tempArcSingleClickOpensTab, setTempArcSingleClickOpensTab] = useState(settings.arcSingleClickOpensTab);
   const [tempAudioQuickJump, setTempAudioQuickJump] = useState(settings.audioQuickJump);
-  const [tempSidebarBgColor, setTempSidebarBgColor] = useState(settings.sidebarBgColor);
-  const [tempActiveTabTint, setTempActiveTabTint] = useState(settings.activeTabTint);
   const [tempLayoutDensity, setTempLayoutDensity] = useState(settings.layoutDensity);
   const [tempFollowActiveTab, setTempFollowActiveTab] = useState(settings.followActiveTab);
   const [activeTab, setActiveTab] = useState<SettingsTab>('appearance');
 
-  // Track previous isOpen to detect when dialog opens
   const wasOpen = useRef(false);
 
   // Sync temp state when dialog opens (not on every settings change)
-  // Read fresh values from localStorage for visual preferences (may be stale in parent state
-  // if changed in another window). Chrome storage settings are always up-to-date via listener.
   useEffect(() => {
-    // Only run when dialog opens, not when settings change while open
     if (isOpen && !wasOpen.current) {
-      // Read fresh from localStorage for visual preferences
       const storedFontSize = localStorage.getItem('sidebar-font-size-px');
       const storedPinnedIconSize = localStorage.getItem('sidebar-pinned-icon-size-px');
       setTempFontSize(storedFontSize ? parseInt(storedFontSize, 10) : settings.fontSize);
@@ -73,14 +72,11 @@ export function SettingsDialog({
       const storedTabGroupDisplayOrder = localStorage.getItem('sidebar-tab-group-display-order');
       setTempTabGroupDisplayOrder((storedTabGroupDisplayOrder as TabGroupDisplayOrder) || settings.tabGroupDisplayOrder);
 
-      // These don't need fresh read - not shown in dialog or use chrome.storage.local
       setTempHideOtherBookmarks(settings.hideOtherBookmarks);
       setTempBookmarkOpenMode(settings.bookmarkOpenMode);
       setTempUseSpaces(settings.useSpaces);
       setTempArcSingleClickOpensTab(settings.arcSingleClickOpensTab);
       setTempAudioQuickJump(settings.audioQuickJump);
-      setTempSidebarBgColor(settings.sidebarBgColor);
-      setTempActiveTabTint(settings.activeTabTint);
       setTempLayoutDensity(settings.layoutDensity);
       setTempFollowActiveTab(settings.followActiveTab);
       setActiveTab('appearance');
@@ -98,8 +94,6 @@ export function SettingsDialog({
       useSpaces: tempUseSpaces,
       arcSingleClickOpensTab: tempArcSingleClickOpensTab,
       audioQuickJump: tempAudioQuickJump,
-      sidebarBgColor: tempSidebarBgColor,
-      activeTabTint: tempActiveTabTint,
       layoutDensity: tempLayoutDensity,
       followActiveTab: tempFollowActiveTab,
     });
@@ -119,285 +113,217 @@ export function SettingsDialog({
     }
   };
 
-  const tabClass = (tab: SettingsTab) =>
-    `flex-1 px-3 py-2 text-sm font-medium transition-colors ${
-      activeTab === tab
-        ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
-        : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
-    }`;
-
   const footerButtons = (
-    <div className="border-t border-gray-200 dark:border-gray-700 p-3 flex justify-end gap-2">
-      <button
-        onClick={onClose}
-        className="px-3 py-1 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
-      >
+    <div className="flex justify-end gap-2 border-t border-border p-3">
+      <Button type="button" variant="ghost" size="sm" onClick={onClose}>
         Cancel
-      </button>
-      <button
-        onClick={handleApply}
-        className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
-      >
+      </Button>
+      <Button type="button" size="sm" onClick={handleApply}>
         Apply
-      </button>
+      </Button>
     </div>
   );
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} title="Settings" maxWidth="max-w-xs" footer={footerButtons}>
-      {/* Tab bar - sticky so it doesn't scroll away */}
-      <div className="sticky top-0 bg-white dark:bg-gray-800 flex border-b border-gray-200 dark:border-gray-700 z-10">
-        <button onClick={() => setActiveTab('appearance')} className={tabClass('appearance')}>
-          Appearance
-        </button>
-        <button onClick={() => setActiveTab('behaviour')} className={tabClass('behaviour')}>
-          Behaviour
-        </button>
-        {import.meta.env.DEV && (
-          <button onClick={() => setActiveTab('debug')} className={tabClass('debug')}>
-            Debug
-          </button>
-        )}
-      </div>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as SettingsTab)}>
+        <div className="sticky top-0 z-10 border-b border-border bg-popover px-3 pt-2">
+          <TabsList className="grid h-8 w-full grid-cols-2 data-[dev=true]:grid-cols-3">
+            <TabsTrigger value="appearance" className="text-xs">Appearance</TabsTrigger>
+            <TabsTrigger value="behaviour" className="text-xs">Behaviour</TabsTrigger>
+            {import.meta.env.DEV && (
+              <TabsTrigger value="debug" className="text-xs">Debug</TabsTrigger>
+            )}
+          </TabsList>
+        </div>
 
-      <div className="p-3 space-y-3">
-        {activeTab === 'appearance' && (
-          <>
-            {/* Font Size */}
-            <div>
-              <label className="block font-medium mb-1 text-gray-700 dark:text-gray-300">
-                Font Size (px)
-              </label>
-              <input
-                type="number"
-                min="6"
-                max="36"
-                value={tempFontSize}
-                onChange={handleTempFontSizeChange}
-                className="w-full px-2 py-1 border rounded dark:bg-gray-900 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-              />
-              <p className="mt-1 text-gray-500 dark:text-gray-400">
-                Default: 14px
-              </p>
-            </div>
-
-            {/* Pinned Icon Size */}
-            <div>
-              <label className="block font-medium mb-1 text-gray-700 dark:text-gray-300">
-                Pinned Icon Size (px)
-              </label>
-              <input
-                type="number"
-                min="12"
-                max="48"
-                value={tempPinnedIconSize}
-                onChange={handleTempPinnedIconSizeChange}
-                className="w-full px-2 py-1 border rounded dark:bg-gray-900 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-              />
-              <p className="mt-1 text-gray-500 dark:text-gray-400">
-                Default: 22px
-              </p>
-            </div>
-
-            {/* Global sidebar background colour (spaces can override in Edit Space) */}
-            <div>
-              <label className="block font-medium mb-1 text-gray-700 dark:text-gray-300">
-                Sidebar background colour
-              </label>
-              <SidebarBgColorControl
-                color={tempSidebarBgColor}
-                onColorChange={setTempSidebarBgColor}
-                showReset
-                onReset={() => setTempSidebarBgColor('')}
-              />
-              <p className="mt-1 text-gray-500 dark:text-gray-400">
-                Default is neutral white / dark grey. Spaces can override this in Edit Space.
-              </p>
-            </div>
-
-            {/* Active-tab favicon tint (only when no solid bg) */}
-            <div>
-              <label className="flex items-center gap-2 text-gray-700 dark:text-gray-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={tempActiveTabTint}
-                  onChange={(e) => setTempActiveTabTint(e.target.checked)}
-                  className="rounded border-gray-300 dark:border-gray-600"
-                />
-                Tint from active tab
-              </label>
-              <p className="mt-0.5 text-gray-500 dark:text-gray-400 ml-5">
-                Match the sidebar to the active page colour when no solid background is set
-              </p>
-            </div>
-
-            {/* Layout density */}
-            <div>
-              <label className="block font-medium mb-1 text-gray-700 dark:text-gray-300">
-                Layout density
-              </label>
-              <select
-                value={tempLayoutDensity}
-                onChange={(e) => setTempLayoutDensity(e.target.value as LayoutDensity)}
-                className="w-full px-2 py-1 border rounded dark:bg-gray-900 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-              >
-                <option value="compact">Compact</option>
-                <option value="relaxed">Relaxed</option>
-              </select>
-              <p className="mt-1 text-gray-500 dark:text-gray-400">
-                {tempLayoutDensity === 'compact'
-                  ? 'Dense Arc-style rows (default)'
-                  : 'Taller rows and more padding'}
-              </p>
-            </div>
-          </>
-        )}
-
-        {activeTab === 'behaviour' && (
-          <>
-            {/* Open bookmark mode */}
-            <div>
-              <label className="block text-gray-700 dark:text-gray-300 mb-1">
-                Open bookmark
-              </label>
-              <select
-                value={tempBookmarkOpenMode}
-                onChange={(e) => setTempBookmarkOpenMode(e.target.value as BookmarkOpenMode)}
-                className="w-full px-2 py-1 border rounded dark:bg-gray-900 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-              >
-                <option value="arc">Arc style</option>
-                <option value="newTab">In new tab</option>
-                <option value="activeTab">In active tab</option>
-              </select>
-              <p className="mt-1 text-gray-500 dark:text-gray-400">
-                {tempBookmarkOpenMode === 'arc' && 'Bookmarks act as persistent tabs in a group'}
-                {tempBookmarkOpenMode === 'newTab' && 'Opens bookmark in a new background tab'}
-                {tempBookmarkOpenMode === 'activeTab' && 'Replaces the current tab with the bookmark'}
-              </p>
-            </div>
-
-            {/* Single click (Arc mode only) */}
-            {tempBookmarkOpenMode === 'arc' && (
+        <div className="space-y-3 p-3">
+          {activeTab === 'appearance' && (
+            <>
               <div>
-                <label className="flex items-center gap-2 text-gray-700 dark:text-gray-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={tempArcSingleClickOpensTab}
-                    onChange={(e) => setTempArcSingleClickOpensTab(e.target.checked)}
-                    className="rounded border-gray-300 dark:border-gray-600"
-                  />
-                  Single click opens live tab
-                </label>
-                <p className="mt-0.5 text-gray-500 dark:text-gray-400 ml-5">
-                  {tempArcSingleClickOpensTab
-                    ? "Single click opens the bookmark as a live tab"
-                    : "Single click selects; use the hover open button to load"}
+                <Label htmlFor="settings-font-size" className="mb-1 block">Font Size (px)</Label>
+                <Input
+                  id="settings-font-size"
+                  type="number"
+                  min="6"
+                  max="36"
+                  value={tempFontSize}
+                  onChange={handleTempFontSizeChange}
+                />
+                <p className="mt-1 text-muted-foreground">Default: 14px</p>
+              </div>
+
+              <div>
+                <Label htmlFor="settings-pin-size" className="mb-1 block">Pinned Icon Size (px)</Label>
+                <Input
+                  id="settings-pin-size"
+                  type="number"
+                  min="12"
+                  max="48"
+                  value={tempPinnedIconSize}
+                  onChange={handleTempPinnedIconSizeChange}
+                />
+                <p className="mt-1 text-muted-foreground">Default: 22px</p>
+              </div>
+
+              <div>
+                <Label className="mb-1 block">Layout density</Label>
+                <Select
+                  value={tempLayoutDensity}
+                  onValueChange={(v) => setTempLayoutDensity(v as LayoutDensity)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="compact">Compact</SelectItem>
+                    <SelectItem value="relaxed">Relaxed</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="mt-1 text-muted-foreground">
+                  {tempLayoutDensity === 'compact'
+                    ? 'Dense Arc-style rows (default)'
+                    : 'Taller rows and more padding'}
                 </p>
               </div>
-            )}
+            </>
+          )}
 
-            {/* Show Spaces */}
-            <div>
-              <label className="flex items-center gap-2 text-gray-700 dark:text-gray-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={tempUseSpaces}
-                  onChange={(e) => setTempUseSpaces(e.target.checked)}
-                  className="rounded border-gray-300 dark:border-gray-600"
-                />
-                Show Spaces
-              </label>
-              <p className="mt-0.5 text-gray-500 dark:text-gray-400 ml-5">
-                {tempUseSpaces
-                  ? "Organize tabs and bookmarks into focused workspaces"
-                  : "All tabs, tab groups, and bookmarks shown in one list"}
-              </p>
-            </div>
+          {activeTab === 'behaviour' && (
+            <>
+              <div>
+                <Label className="mb-1 block">Open bookmark</Label>
+                <Select
+                  value={tempBookmarkOpenMode}
+                  onValueChange={(v) => setTempBookmarkOpenMode(v as BookmarkOpenMode)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="arc">Arc style</SelectItem>
+                    <SelectItem value="newTab">In new tab</SelectItem>
+                    <SelectItem value="activeTab">In active tab</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="mt-1 text-muted-foreground">
+                  {tempBookmarkOpenMode === 'arc' && 'Bookmarks act as persistent tabs in a group'}
+                  {tempBookmarkOpenMode === 'newTab' && 'Opens bookmark in a new background tab'}
+                  {tempBookmarkOpenMode === 'activeTab' && 'Replaces the current tab with the bookmark'}
+                </p>
+              </div>
 
-            {/* Audio button */}
-            <div>
-              <label className="flex items-center gap-2 text-gray-700 dark:text-gray-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={tempAudioQuickJump}
-                  onChange={(e) => setTempAudioQuickJump(e.target.checked)}
-                  className="rounded border-gray-300 dark:border-gray-600"
-                />
-                Audio button: click to jump, hold to show list
-              </label>
-              <p className="mt-0.5 text-gray-500 dark:text-gray-400 ml-5">
-                {tempAudioQuickJump
-                  ? "Click jumps to the latest playing tab; hold opens the audio tabs list"
-                  : "Click opens the audio tabs list"}
-              </p>
-            </div>
+              {tempBookmarkOpenMode === 'arc' && (
+                <div>
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <Checkbox
+                      checked={tempArcSingleClickOpensTab}
+                      onCheckedChange={(v) => setTempArcSingleClickOpensTab(v === true)}
+                    />
+                    Single click opens live tab
+                  </label>
+                  <p className="mt-0.5 ml-6 text-muted-foreground">
+                    {tempArcSingleClickOpensTab
+                      ? 'Single click opens the bookmark as a live tab'
+                      : 'Single click selects; use the hover open button to load'}
+                  </p>
+                </div>
+              )}
 
-            {/* Follow active tab */}
-            <div>
-              <label className="block text-gray-700 dark:text-gray-300 mb-1">
-                Follow active tab
-              </label>
-              <select
-                value={tempFollowActiveTab}
-                onChange={(e) => setTempFollowActiveTab(e.target.value as FollowActiveTabMode)}
-                className="w-full px-2 py-1 border rounded dark:bg-gray-900 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-              >
-                <option value="space-and-scroll">Switch space and show the tab</option>
-                <option value="space">Switch to the tab's space</option>
-                <option value="off">Off</option>
-              </select>
-              <p className="mt-0.5 text-gray-500 dark:text-gray-400 ml-5">
-                {tempFollowActiveTab === 'space-and-scroll' &&
-                  "Always scroll to show the active tab, switching space when needed"}
-                {tempFollowActiveTab === 'space' &&
-                  "Switch to the active tab's space; only scroll when the space changes"}
-                {tempFollowActiveTab === 'off' &&
-                  "Sidebar stays put when you switch tabs"}
-              </p>
-            </div>
+              <div>
+                <label className="flex cursor-pointer items-center gap-2">
+                  <Checkbox
+                    checked={tempUseSpaces}
+                    onCheckedChange={(v) => setTempUseSpaces(v === true)}
+                  />
+                  Show Spaces
+                </label>
+                <p className="mt-0.5 ml-6 text-muted-foreground">
+                  {tempUseSpaces
+                    ? 'Organize tabs and bookmarks into focused workspaces'
+                    : 'All tabs, tab groups, and bookmarks shown in one list'}
+                </p>
+              </div>
 
-            {/* Tab group display order */}
-            <div>
-              <label className="block text-gray-700 dark:text-gray-300 mb-1">
-                Tab group display order
-              </label>
-              <select
-                value={tempTabGroupDisplayOrder}
-                onChange={(e) => setTempTabGroupDisplayOrder(e.target.value as TabGroupDisplayOrder)}
-                className="w-full px-2 py-1 border rounded dark:bg-gray-900 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-              >
-                <option value="groupsFirst">Groups before ungrouped tabs</option>
-                <option value="groupsLast">Groups after ungrouped tabs</option>
-                <option value="chromeOrder">Chrome's native order</option>
-              </select>
-              <p className="mt-0.5 text-gray-500 dark:text-gray-400 ml-5">
-                Only applies in the All view
-              </p>
-            </div>
-          </>
-        )}
+              <div>
+                <label className="flex cursor-pointer items-center gap-2">
+                  <Checkbox
+                    checked={tempAudioQuickJump}
+                    onCheckedChange={(v) => setTempAudioQuickJump(v === true)}
+                  />
+                  Audio button: click to jump, hold to show list
+                </label>
+                <p className="mt-0.5 ml-6 text-muted-foreground">
+                  {tempAudioQuickJump
+                    ? 'Click jumps to the latest playing tab; hold opens the audio tabs list'
+                    : 'Click opens the audio tabs list'}
+                </p>
+              </div>
 
-        {import.meta.env.DEV && activeTab === 'debug' && (
-          <>
-            {/* Reset Welcome */}
+              <div>
+                <Label className="mb-1 block">Follow active tab</Label>
+                <Select
+                  value={tempFollowActiveTab}
+                  onValueChange={(v) => setTempFollowActiveTab(v as FollowActiveTabMode)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="space-and-scroll">Switch space and show the tab</SelectItem>
+                    <SelectItem value="space">Switch to the tab&apos;s space</SelectItem>
+                    <SelectItem value="off">Off</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="mt-0.5 text-muted-foreground">
+                  {tempFollowActiveTab === 'space-and-scroll' &&
+                    'Always scroll to show the active tab, switching space when needed'}
+                  {tempFollowActiveTab === 'space' &&
+                    "Switch to the active tab's space; only scroll when the space changes"}
+                  {tempFollowActiveTab === 'off' &&
+                    'Sidebar stays put when you switch tabs'}
+                </p>
+              </div>
+
+              <div>
+                <Label className="mb-1 block">Tab group display order</Label>
+                <Select
+                  value={tempTabGroupDisplayOrder}
+                  onValueChange={(v) => setTempTabGroupDisplayOrder(v as TabGroupDisplayOrder)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="groupsFirst">Groups before ungrouped tabs</SelectItem>
+                    <SelectItem value="groupsLast">Groups after ungrouped tabs</SelectItem>
+                    <SelectItem value="chromeOrder">Chrome&apos;s native order</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="mt-0.5 text-muted-foreground">Only applies in the All view</p>
+              </div>
+            </>
+          )}
+
+          {import.meta.env.DEV && activeTab === 'debug' && (
             <div className="flex items-center justify-between">
-              <label className="text-gray-700 dark:text-gray-300">
-                Reset Welcome
-              </label>
-              <button
+              <Label>Reset Welcome</Label>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() =>
                 {
                   localStorage.removeItem('sidebar-has-seen-welcome');
                   alert('Welcome dialog reset. Reload extension to see it.');
                 }}
-                className="px-2 py-0.5 text-xs bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300 rounded hover:bg-purple-200 dark:hover:bg-purple-800"
               >
                 Reset
-              </button>
+              </Button>
             </div>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      </Tabs>
     </Dialog>
   );
 }

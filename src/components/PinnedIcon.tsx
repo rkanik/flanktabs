@@ -32,7 +32,7 @@ export const PinnedIconVisual: React.FC<PinnedIconVisualProps & { emoji?: string
     style={{ width: iconSize + 8, height: iconSize + 8 }}
     title={title}
     className={clsx(
-      "relative flex items-center justify-center rounded",
+      "relative flex items-center justify-center rounded-xl",
       className
     )}
   >
@@ -280,16 +280,15 @@ export const PinnedIcon = ({
         <ContextMenu.Trigger asChild>
           <div
             ref={setRefs}
-            style={{ width: iconSize + 8, height: iconSize + 8 }}
+            style={{ width: iconSize + 14, height: iconSize + 14 }}
             {...attributes}
             {...listeners}
             title={isDrifted ? `${site.title}\nNavigated away — click again while active to reset` : site.title}
             data-dnd-id={pinId}
             className={clsx(
-              "group/pin relative flex items-center justify-center rounded",
-              isDragging ? "cursor-grabbing opacity-50" : "cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700",
-              // Active state: ring only (dot indicator added separately below)
-              isActive && !isDragging && "ring-2 ring-cyan-500 dark:ring-cyan-400"
+              "group/pin relative flex items-center justify-center rounded-xl bg-muted/80",
+              isDragging ? "cursor-grabbing opacity-50" : "cursor-pointer hover:bg-muted",
+              isActive && !isDragging && "ring-2 ring-teal-400"
             )}
             onClick={handleClick}
           >

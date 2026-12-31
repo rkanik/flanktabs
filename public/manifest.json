@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Flanktabs",
-  "version": "1.0.351",
+  "version": "1.0.352",
   "description": "Arc Browser like Pinned Sites, Bookmarks and Active Tabs in Side Panel",
   "permissions": [
     "sidePanel",
@@ -9,19 +9,7 @@
     "tabs",
     "tabGroups",
     "storage",
-    "favicon",
-    "scripting"
-  ],
-  "host_permissions": [
-    "http://*/*",
-    "https://*/*"
-  ],
-  "content_scripts": [
-    {
-      "matches": ["http://*/*", "https://*/*"],
-      "js": ["themeColorBridge.js"],
-      "run_at": "document_idle"
-    }
+    "favicon"
   ],
   "icons": {
     "16": "icon16.png",

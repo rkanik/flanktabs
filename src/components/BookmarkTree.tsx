@@ -2,7 +2,7 @@ import React, { useState, useCallback, useRef, useEffect, forwardRef, useMemo } 
 import { useBookmarks, SortOption } from '../hooks/useBookmarks';
 import { Space, useSpacesContext } from '../contexts/SpacesContext';
 import { useBookmarkTabsContext } from '../contexts/BookmarkTabsContext';
-import { SelectionItem } from '../contexts/SelectionContext';
+import { SelectionItem, useSelectionContext } from '../contexts/SelectionContext';
 import { useSelection } from '../hooks/useSelection';
 import { FolderPickerDialog } from './FolderPickerDialog';
 import { SpaceNavigatorDialog } from './SpaceNavigatorDialog';
@@ -19,7 +19,7 @@ import { BookmarkOpenMode } from './SettingsDialog';
 import { BookmarkEditModal } from './BookmarkEditModal';
 import { BookmarkCreateFolderModal } from './BookmarkCreateFolderModal';
 import * as ContextMenu from './menu/ContextMenu';
-import { TreeRow } from './TreeRow';
+import { TreeRow, TREE_ROW_ACTION_BUTTON_CLASS } from './TreeRow';
 import { useInView } from '../hooks/useInView';
 import { SPEAKER_ICON_SIZE } from '../constants';
 import {
@@ -60,6 +60,8 @@ import { useFindSpaceForFolder } from '../hooks/useFindSpaceForFolder';
 import { UndoableAction } from '../actions/types';
 import { DeleteBookmarkAction } from '../actions/deleteBookmarkAction';
 import { CloseTabAction } from '../actions/closeTabAction';
+import { useSpaceRootActions } from '../contexts/SpaceRootActionsContext';
+import { SpaceRootDropSurface, SPACE_ROOT_LIST_DROP_ID, isSpaceRootDropId } from './SpaceRootDropSurface';
 
 // Standard Chrome bookmark folder IDs
 const BOOKMARKS_BAR_ID = '1';
@@ -102,6 +104,53 @@ const isDescendant = (
   return sourceNode ? checkDescendants(sourceNode) : false;
 };
 
+// True when any bookmark under this folder currently has an open tab
+const folderHasLoadedDescendant = (
+  node: chrome.bookmarks.BookmarkTreeNode,
+  checkIsLoaded: (bookmarkId: string) => boolean
+): boolean =>
+{
+  if (!node.children) return false;
+
+  // Walk nested folders so a collapsed parent still reports open tabs
+  for (const child of node.children)
+  {
+    if (child.url)
+    {
+      if (checkIsLoaded(child.id)) return true;
+    }
+    else if (folderHasLoadedDescendant(child, checkIsLoaded))
+    {
+      return true;
+    }
+  }
+  return false;
+};
+
+// Collect bookmark IDs under a folder that currently have open tabs
+const collectLoadedBookmarkIds = (
+  node: chrome.bookmarks.BookmarkTreeNode,
+  checkIsLoaded: (bookmarkId: string) => boolean
+): string[] =>
+{
+  const ids: string[] = [];
+  if (!node.children) return ids;
+
+  // Include nested folders so Close All Tabs covers the whole subtree
+  for (const child of node.children)
+  {
+    if (child.url)
+    {
+      if (checkIsLoaded(child.id)) ids.push(child.id);
+    }
+    else
+    {
+      ids.push(...collectLoadedBookmarkIds(child, checkIsLoaded));
+    }
+  }
+  return ids;
+};
+
 
 // --- Bookmark Row (Pure UI) ---
 interface BookmarkRowProps {
@@ -139,6 +188,7 @@ interface BookmarkRowProps {
   getLiveTitle?: (bookmarkId: string) => string | undefined;
   onOpenBookmark?: (bookmarkId: string, url: string) => void;
   onCloseBookmark?: (bookmarkId: string) => void;
+  onCloseFolderTabs?: (folderId: string) => void;
   onResetBookmark?: (bookmarkId: string, savedUrl: string) => void;
   onOpenAsTabGroup?: (folderId: string, folderName: string) => void;
   onOpenAllTabs?: (folderId: string) => void;
@@ -203,8 +253,10 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
   isDrifted,
   liveTitle,
   isSelected,
+  checkIsLoaded,
   onOpenBookmark,
   onCloseBookmark,
+  onCloseFolderTabs,
   onResetBookmark,
   onOpenAsTabGroup,
   onOpenAllTabs,
@@ -233,6 +285,9 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
   const isFolder = !node.url;
   const dndId = `bookmark-${node.id}`;
   const isSpecialFolder = SPECIAL_FOLDER_IDS.includes(node.id);
+  const isFolderCollapsed = isFolder && !expandedState[node.id];
+  const folderHasOpenTabs = isFolder && !!checkIsLoaded && folderHasLoadedDescendant(node, checkIsLoaded);
+  const showFolderOpenState = bookmarkOpenMode === 'arc' && isFolderCollapsed && folderHasOpenTabs;
 
   const isBeingDragged = isMultiDrag ? isSelected : activeId === node.id;
   const isDropTarget = dropTargetId === node.id;
@@ -373,16 +428,28 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
 
   const actions = (
     <div className="flex items-center">
+      {/* Collapsed folder with open tabs: close every tab in the subtree */}
+      {showFolderOpenState && onCloseFolderTabs && (
+        <button
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); onCloseFolderTabs(node.id); }}
+          className={TREE_ROW_ACTION_BUTTON_CLASS}
+          title="Close all tabs in folder"
+          aria-label="Close all tabs in folder"
+        >
+          <X size={14} />
+        </button>
+      )}
       {/* Pin button - visible on hover */}
       {!isFolder && onPin && node.url && (
         <button
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onPin(node.url!, node.title, getFaviconUrl(node.url!)); }}
-          className="p-1.5 hover:bg-gray-200 dark:hover:bg-gray-600 rounded bg-white dark:bg-gray-900 opacity-0 group-hover:opacity-100"
+          className={TREE_ROW_ACTION_BUTTON_CLASS}
           title="Pin"
           aria-label="Pin bookmark"
         >
-          <Pin size={14} className="text-gray-700 dark:text-gray-200" />
+          <Pin size={14} />
         </button>
       )}
       {/* Open button - visible on hover when bookmark is not loaded (Arc-style only) */}
@@ -407,26 +474,31 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
               onOpenBookmark(node.id, node.url!);
             }
           }}
-          className="p-1.5 hover:bg-gray-200 dark:hover:bg-gray-600 rounded bg-white dark:bg-gray-900 opacity-0 group-hover:opacity-100"
+          className={TREE_ROW_ACTION_BUTTON_CLASS}
           title="Open tab"
           aria-label="Open tab"
         >
-          <SquareArrowOutUpRight size={14} className="text-gray-700 dark:text-gray-200" />
+          <SquareArrowOutUpRight size={14} />
         </button>
       )}
-      {/* Close button - always visible when tab is loaded (Arc-style only) */}
+      {/* Close button - hover only when the bookmark tab is loaded */}
       {!isFolder && bookmarkOpenMode === 'arc' && isLoaded && onCloseBookmark && (
         <button
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onCloseBookmark(node.id); }}
-          className="p-1.5 hover:bg-gray-200 dark:hover:bg-gray-600 rounded bg-white dark:bg-gray-900"
+          className={TREE_ROW_ACTION_BUTTON_CLASS}
           title="Close tab"
           aria-label="Close tab"
         >
-          <X size={14} className="text-gray-700 dark:text-gray-200" />
+          <X size={14} />
         </button>
       )}
     </div>
+  );
+
+  // Idle loaded bookmarks, and collapsed folders with open tabs, show a dot
+  const showOpenDot = bookmarkOpenMode === 'arc' && (
+    (!isFolder && isLoaded) || showFolderOpenState
   );
 
   // Speaker indicator - at absolute left edge (Arc-style only)
@@ -462,7 +534,7 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
                 }
               }}
               onContextMenu={() => onSelectionContextMenu?.()}
-              isActive={bookmarkOpenMode === 'arc' && isActive}
+              isActive={bookmarkOpenMode === 'arc' && !!isActive && !!isLoaded}
               isSelected={isSelected}
               isHighlighted={!isSelected && isOpen}
               isDragging={isBeingDragged}
@@ -477,7 +549,8 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
                 showDropInto && "bg-blue-100 dark:bg-blue-900/50 ring-2 ring-blue-500",
                 !isSpecialFolder && "touch-none"
               )}
-              actions={actions}
+              actions={(!isFolder || showFolderOpenState) ? actions : undefined}
+              openIndicator={showOpenDot}
               leadingIndicator={leadingIndicator}
             >
               <DropIndicators showBefore={showDropBefore} showAfter={showDropAfter} beforeIndentPx={beforeIndentPx} afterIndentPx={afterIndentPx} />
@@ -561,6 +634,11 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
               {onOpenAllTabsInNewWindow && (
                 <ContextMenu.Item onSelect={() => onOpenAllTabsInNewWindow(node.id)}>
                   <ExternalLink size={14} className="mr-2" /> Open All Tabs in New Window
+                </ContextMenu.Item>
+              )}
+              {folderHasOpenTabs && onCloseFolderTabs && (
+                <ContextMenu.Item onSelect={() => onCloseFolderTabs(node.id)}>
+                  <X size={14} className="mr-2" /> Close All Tabs
                 </ContextMenu.Item>
               )}
               {onOpenAsTabGroup && (
@@ -826,6 +904,7 @@ interface BookmarkTreeProps {
 }
 
 export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false, externalDropTarget, bookmarkOpenMode = 'arc', arcSingleClickOpensTab = true, onResolverReady, filterLiveTabs = false, filterText = '', activeSpace, onShowToast, onPerformAction, useSpaces = true }: BookmarkTreeProps) => {
+  const { setActions: setSpaceRootActions } = useSpaceRootActions();
   const { bookmarks, updateBookmark, createFolder, createBookmark, sortBookmarks, moveBookmark, duplicateBookmark, findFolderBySegments, getAllBookmarksInFolder, getBookmarkSegments, getBookmark, error } = useBookmarks();
   const {
     openBookmarkTab,
@@ -997,11 +1076,11 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
     : null;
   const isSpaceFolderMissing = spaceHasFolder && !spaceFolder;
 
-  // Apply space filter if a space (not "all") is active
-  // Show the space folder itself (not just children) so it's always a drop target
+  // Apply space filter if a space (not "all") is active.
+  // The space name already labels the root folder, so the tree starts at its children.
   if (spaceFolder)
   {
-    visibleBookmarks = [spaceFolder];
+    visibleBookmarks = spaceFolder.children ?? [];
   }
 
   // Apply all filters in a single pass
@@ -1133,6 +1212,54 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
     section: 'bookmarks',
     getItemsInRange: getBookmarkItemsInRange
   });
+  const {
+    bookmarkSelection,
+    setBookmarkSelection,
+    bookmarkAnchor,
+    setBookmarkAnchor,
+  } = useSelectionContext();
+  const previouslyLoadedSelectedRef = useRef<Set<string>>(new Set());
+
+  // Opening a bookmark selects its row. After that tab closes, drop the leftover highlight.
+  useEffect(() =>
+  {
+    const nextLoadedSelected = new Set<string>();
+    const nextSelection = new Map(bookmarkSelection);
+    let changed = false;
+
+    // Deselect bookmarks that were open and have since closed
+    for (const [id, item] of bookmarkSelection)
+    {
+      if (item.type !== 'bookmark') continue;
+
+      if (isBookmarkLoaded(id))
+      {
+        nextLoadedSelected.add(id);
+      }
+      else if (previouslyLoadedSelectedRef.current.has(id))
+      {
+        nextSelection.delete(id);
+        changed = true;
+      }
+    }
+
+    previouslyLoadedSelectedRef.current = nextLoadedSelected;
+
+    if (changed)
+    {
+      setBookmarkSelection(nextSelection);
+      if (bookmarkAnchor && !nextSelection.has(bookmarkAnchor.id))
+      {
+        setBookmarkAnchor(null);
+      }
+    }
+  }, [
+    bookmarkSelection,
+    isBookmarkLoaded,
+    setBookmarkSelection,
+    bookmarkAnchor,
+    setBookmarkAnchor,
+  ]);
 
   // Load expanded state from local storage on mount and on space switch
   useEffect(() =>
@@ -1163,20 +1290,6 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
 
     return () => clearTimeout(timeoutId);
   }, [expandedState, expandedStateLoaded, activeSpace?.id]);
-
-  // Auto-expand space folder when it changes (wait for loaded state)
-  useEffect(() =>
-  {
-    if (!expandedStateLoaded || !spaceFolder) return;
-
-    setExpandedState(prev =>
-    {
-      // Respect saved state (expanded or collapsed)
-      if (spaceFolder.id in prev) return prev;
-      // No saved state - auto-expand
-      return { ...prev, [spaceFolder.id]: true };
-    });
-  }, [spaceFolder?.id, expandedStateLoaded]);
 
   // Expand ancestor folders of a bookmark so its row exists in the DOM.
   // Triggered by scrollToBookmark via REVEAL_BOOKMARK_EVENT whenever the row is
@@ -1261,12 +1374,16 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
   // Map unified overId to dropTargetId (strip 'bookmark-' prefix if present)
   const dropTargetId = useMemo(() =>
   {
+    if (isSpaceRootDropId(overId))
+    {
+      return spaceFolder?.id ?? null;
+    }
     if (typeof overId === 'string' && overId.startsWith('bookmark-'))
     {
       return overId.replace('bookmark-', '');
     }
     return null;
-  }, [overId]);
+  }, [overId, spaceFolder?.id]);
 
   // Find a node by ID in the bookmark tree
   const findNode = useCallback((id: string): chrome.bookmarks.BookmarkTreeNode | null => {
@@ -1299,6 +1416,26 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
 
     if (!targetElement)
     {
+      // Empty list area and space title stand in for the hidden space folder
+      const spaceRootElement = elements.find(el => el.hasAttribute('data-space-root-drop'));
+      if (spaceFolder && spaceRootElement)
+      {
+        clearAutoExpandTimer();
+        return { bookmarkId: spaceFolder.id, position: 'into', isFolder: true };
+      }
+
+      const container = bookmarkContainerRef.current;
+      if (spaceFolder && container)
+      {
+        const rect = container.getBoundingClientRect();
+        // Pointer is in the bookmark list padding but missed every row
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom)
+        {
+          clearAutoExpandTimer();
+          return { bookmarkId: spaceFolder.id, position: 'into', isFolder: true };
+        }
+      }
+
       clearAutoExpandTimer();
       return null;
     }
@@ -1334,7 +1471,7 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
     }
 
     return { bookmarkId, position: position!, isFolder };
-  }, [expandedState, setAutoExpandTimer, clearAutoExpandTimer]);
+  }, [expandedState, setAutoExpandTimer, clearAutoExpandTimer, spaceFolder, bookmarkContainerRef]);
 
   // Provide the resolver function to parent
   useEffect(() =>
@@ -1688,6 +1825,11 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
   // Close a single bookmark's tab (undoable via CloseTabAction when onPerformAction is available)
   const handleCloseBookmarkTab = useCallback((bookmarkId: string) =>
   {
+    if (isBookmarkSelected(bookmarkId))
+    {
+      clearSelection();
+    }
+
     const tabId = getTabIdForBookmark(bookmarkId);
     if (!tabId || !windowId)
     {
@@ -1703,7 +1845,7 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
     {
       action.do();
     }
-  }, [getTabIdForBookmark, windowId, getItemKeyForTab, restoreItemAssociation, onPerformAction, closeBookmarkTab]);
+  }, [getTabIdForBookmark, windowId, getItemKeyForTab, restoreItemAssociation, onPerformAction, closeBookmarkTab, isBookmarkSelected, clearSelection]);
 
   // Duplicate a bookmark, using the live tab's URL if the bookmark has an associated tab
   const handleDuplicateBookmark = useCallback(async (bookmarkId: string) =>
@@ -1719,6 +1861,41 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
       duplicateBookmark(bookmarkId);
     }
   }, [getTabIdForBookmark, duplicateBookmark]);
+
+  // Close every open tab under a folder (undoable as a single batch action)
+  const handleCloseFolderTabs = useCallback((folderId: string) =>
+  {
+    const folder = findNode(folderId);
+    if (!folder || !windowId) return;
+
+    const bookmarkIds = collectLoadedBookmarkIds(folder, isBookmarkLoaded);
+    const tabIds: number[] = [];
+    // Map loaded bookmarks to their live tab IDs
+    for (const bookmarkId of bookmarkIds)
+    {
+      const tabId = getTabIdForBookmark(bookmarkId);
+      if (tabId) tabIds.push(tabId);
+    }
+    if (tabIds.length === 0) return;
+
+    const action = new CloseTabAction(tabIds, windowId, getItemKeyForTab, restoreItemAssociation);
+    if (onPerformAction)
+    {
+      onPerformAction(action);
+    }
+    else
+    {
+      action.do();
+    }
+
+    // Drop selection highlight for bookmarks whose tabs were closed
+    const selectedItems = getSelectedItems();
+    const closedIds = new Set(bookmarkIds);
+    if (selectedItems.some(item => closedIds.has(item.id)))
+    {
+      clearSelection();
+    }
+  }, [findNode, isBookmarkLoaded, getTabIdForBookmark, windowId, getItemKeyForTab, restoreItemAssociation, onPerformAction, getSelectedItems, clearSelection]);
 
   // Close tabs for all selected bookmarks (undoable as a single batch action)
   const handleCloseSelectedBookmarks = useCallback(() =>
@@ -1801,6 +1978,12 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
   {
     if (!position || !dropData.targetId) return;
 
+    // Hidden space root: before/after would land beside the folder in its parent
+    if (spaceFolder && dropData.targetId === spaceFolder.id && position !== 'into' && position !== 'intoFirst')
+    {
+      position = 'into';
+    }
+
     try
     {
       const targetId = dropData.targetId;
@@ -1822,12 +2005,6 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
 
           // Can't move special folders
           if (SPECIAL_FOLDER_IDS.includes(sourceId))
-          {
-            return;
-          }
-
-          // Space boundary validation
-          if (spaceFolder && targetId === spaceFolder.id && position === 'before')
           {
             return;
           }
@@ -2137,6 +2314,37 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
 
   const hasVisibleBookmarks = visibleBookmarks.length > 0;
 
+  // Publish space-root folder actions for the space title and space icon menus
+  useEffect(() =>
+  {
+    if (!spaceFolder)
+    {
+      setSpaceRootActions(null);
+      return;
+    }
+
+    const folderId = spaceFolder.id;
+    setSpaceRootActions({
+      folderId,
+      createFolder: () => handleCreateFolder(folderId),
+      createBookmark: () => handleCreateBookmark(folderId),
+      sortByName: () => sortBookmarks(folderId, 'name'),
+      sortByDate: () => sortBookmarks(folderId, 'dateAdded'),
+      expandAll: () => handleExpandAll(folderId),
+      openAllTabs: () => { void handleOpenAllTabs(folderId); },
+      openAllTabsInNewWindow: () => { void handleOpenAllTabsInNewWindow(folderId); },
+    });
+
+    return () => setSpaceRootActions(null);
+  }, [
+    spaceFolder?.id,
+    setSpaceRootActions,
+    sortBookmarks,
+    handleExpandAll,
+    handleOpenAllTabs,
+    handleOpenAllTabsInNewWindow,
+  ]);
+
   // Show message if space folder is missing
   if (isSpaceFolderMissing)
   {
@@ -2207,6 +2415,7 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
               getLiveTitle={getBookmarkLiveTitle}
               onOpenBookmark={(bookmarkId, url) => openBookmarkTab(bookmarkId, url, activeSpace?.id)}
               onCloseBookmark={handleCloseBookmarkTab}
+              onCloseFolderTabs={handleCloseFolderTabs}
               onResetBookmark={(bookmarkId, savedUrl) => { void resetBookmarkTab(bookmarkId, savedUrl); }}
               onOpenAsTabGroup={!useSpaces ? handleOpenAsTabGroup : undefined}
               onOpenAllTabs={handleOpenAllTabs}
@@ -2242,12 +2451,32 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
         })}
 
         {/* Empty filter results message */}
-        {hasFilters && !hasVisibleBookmarks && (
+        {hasFilters && !hasVisibleBookmarks && !spaceFolder && (
           <div className="p-4 text-gray-500 dark:text-gray-400 text-center">
             {filterText.trim()
               ? `No bookmarks match "${filterText}"`
               : 'No loaded tabs found'}
           </div>
+        )}
+
+        {/* Hidden space root: leftover list area is the drop target into the space folder */}
+        {spaceFolder && (
+          <SpaceRootDropSurface
+            droppableId={SPACE_ROOT_LIST_DROP_ID}
+            folderId={spaceFolder.id}
+            externalDropTarget={effectiveExternalDropTarget}
+            className={hasVisibleBookmarks ? undefined : 'min-h-24'}
+          >
+            {!hasVisibleBookmarks && (
+              <div className="p-4 text-gray-500 dark:text-gray-400 text-center">
+                {hasFilters
+                  ? (filterText.trim()
+                    ? `No bookmarks match "${filterText}"`
+                    : 'No loaded tabs found')
+                  : 'No bookmarks in this space'}
+              </div>
+            )}
+          </SpaceRootDropSurface>
         )}
 
       </div>
@@ -2257,9 +2486,9 @@ export const BookmarkTree = ({ onPin, onPinMultiple, hideOtherBookmarks = false,
         <p className="text-red-500 text-sm px-2 py-1 text-center">{error}</p>
       )}
 
-      {/* Separator - only show when there are visible bookmarks */}
+      {/* Divider between the bookmark tree and the tabs list */}
       {hasVisibleBookmarks && (
-        <div className="border-t border-gray-200 dark:border-gray-700 my-2" />
+        <div className="mx-1 my-1.5 border-t border-border" />
       )}
 
       <BookmarkEditModal

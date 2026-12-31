@@ -2,6 +2,10 @@
 
 ## Latest Version
 
+- Fixed: bookmark row pin and close buttons match the row colour; close shows on hover, with a dot when the tab is open
+- New: Space colour palette adds darker neutrals and a deeper shade for each hue
+- Changed: a named Space now lists the folder's children directly; the Space title already shows the folder name
+- Changed: Space folder actions (New Folder, Sort, and related items) moved to the Space menu; drop onto the Space title or empty list to add into the Space folder
 - Fixed: tab history navigation (including keyboard shortcuts) and audio quick-jump now always take you to the tab, even when "Follow active tab" is Off
 - Fixed: "Show active tab" button now works when the active tab is in another space
 

@@ -29,4 +29,4 @@ Full Changelog: https://github.com/monemone-org/flanktabs/blob/main/docs/changel
 
 ## Permissions
 
-The extension reads the active page’s theme colour (or background colour) so the sidebar can match that site. This needs access to http and https pages. That read stays on the device: the extension does not upload page content.
+The extension uses bookmarks, tabs, tab groups, storage, favicon, and the side panel. It does not request host access to page content.

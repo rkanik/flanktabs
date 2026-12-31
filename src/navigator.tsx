@@ -9,7 +9,7 @@ function syncNavigatorTheme(): void
   const dark = prefersOsDark();
   applyDocumentTheme({
     dark,
-    shellBase: dark ? '#111827' : '#ffffff',
+    shellBase: dark ? '#0d1117' : '#ffffff',
     tinted: false,
   });
 }

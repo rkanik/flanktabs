@@ -3,11 +3,13 @@ import clsx from 'clsx';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import * as ContextMenu from './menu/ContextMenu';
-import { Space } from '../contexts/SpacesContext';
+import { Space, useSpacesContext } from '../contexts/SpacesContext';
 import { GROUP_COLORS, getHexColorStyle } from '../utils/groupColors';
 import { getIcon } from '../utils/spaceIcons';
 import { SpaceContextMenuContent } from './SpaceContextMenuContent';
 import { createSpaceDragData, DropData, DropPosition, DragFormat, acceptsFormats } from '../types/dragDrop';
+import { useSpaceRootActions } from '../contexts/SpaceRootActionsContext';
+import { useBookmarks } from '../hooks/useBookmarks';
 
 /**
  * Shared visual component for space icon rendering.
@@ -36,7 +38,7 @@ export const SpaceIconVisual: React.FC<SpaceIconVisualProps> = ({
     return (
       <div
         className={clsx(
-          "w-7 h-7 rounded flex items-center justify-center flex-shrink-0",
+          "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
           isActive ? colorStyle.badge : colorStyle.bg,
           className
         )}
@@ -58,7 +60,7 @@ export const SpaceIconVisual: React.FC<SpaceIconVisualProps> = ({
   return (
     <div
       className={clsx(
-        "w-7 h-7 rounded flex items-center justify-center flex-shrink-0",
+        "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
         className
       )}
       style={{ backgroundColor: isActive ? hexStyle.badge : hexStyle.bg }}
@@ -103,6 +105,17 @@ export const SpaceIcon: React.FC<SpaceIconProps> = ({
 }) =>
 {
   const spaceId = `space-${space.id}`;
+  const { allSpaceBgColor, setSpaceBackground } = useSpacesContext();
+  const { actions: spaceRootActions } = useSpaceRootActions();
+  const { findFolderBySegments } = useBookmarks();
+  const currentBgHex = isAllSpace ? allSpaceBgColor : (space.bgColor ?? '');
+  const spaceFolderId = (!isAllSpace && space.bookmarkFolderSegments?.length)
+    ? findFolderBySegments(space.bookmarkFolderSegments)?.id
+    : undefined;
+  // Folder actions belong to the active space tree; hide them on other space icons
+  const folderActions = (isActive && spaceFolderId && spaceRootActions?.folderId === spaceFolderId)
+    ? spaceRootActions
+    : null;
 
   // useSortable combines draggable + droppable
   // The data object includes BOTH drag data AND drop data
@@ -157,21 +170,14 @@ export const SpaceIcon: React.FC<SpaceIconProps> = ({
       {isAllSpace ? (
         <div
           className={clsx(
-            "w-7 h-7 rounded flex items-center justify-center flex-shrink-0",
+            "h-8 min-w-8 rounded-lg px-2 flex items-center justify-center flex-shrink-0",
             isActive
-              ? "bg-[#5F6368] dark:bg-[#BDC1C6]"      // grey.badge
-              : "bg-[#F1F3F4] dark:bg-[#5F6368]/30"   // grey.bg
+              ? "bg-muted text-foreground"
+              : "bg-transparent text-muted-foreground"
           )}
         >
-          <span
-            className={clsx(
-              "text-[9px] font-bold",
-              isActive
-                ? "text-white dark:text-black"              // standard active
-                : "text-[#5F6368] dark:text-[#BDC1C6]"      // grey.text
-            )}
-          >
-            ALL
+          <span className="text-[11px] font-semibold">
+            All
           </span>
         </div>
       ) : (
@@ -194,9 +200,12 @@ export const SpaceIcon: React.FC<SpaceIconProps> = ({
         <ContextMenu.Content>
           <SpaceContextMenuContent
             isAllSpace={isAllSpace}
+            currentBgHex={currentBgHex}
+            onPickBg={(hex) => setSpaceBackground(space.id, hex)}
             onEdit={onEdit}
             onDelete={onDelete}
             onCloseAllTabs={onCloseAllTabs}
+            folderActions={folderActions}
           />
         </ContextMenu.Content>
       </ContextMenu.Portal>
