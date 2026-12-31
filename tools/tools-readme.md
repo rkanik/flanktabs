@@ -4,10 +4,6 @@
 
 - Updates version in `package.json` and `manifest.json`. Version format: `{major}.{minor}.{build_number}` where build_number is the git commit count of source-code-only commits. 
 
-## update-news-version.sh
-
-- Updates `docs/public/latest.version` based on the number of commits that touched `docs/news/news.md`.
-
 ## build-release.sh
 
 Builds the extension and packages it as a zip for Chrome Web Store submission. Output goes to `releases/`.

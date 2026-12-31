@@ -38,11 +38,10 @@ import { useFontSize } from './contexts/FontSizeContext';
 import { getIconUrl } from './utils/iconify';
 import { isEmoji } from './utils/emoji';
 import { resolveSidebarBgColor, SidebarBackgroundMigrator } from './utils/sidebarBackground';
-import { Settings, Info, Upload, Download, RefreshCw, LayoutGrid, Undo2, Sparkles, Newspaper, Mail, Heart } from 'lucide-react';
+import { Settings, Info, Upload, Download, RefreshCw, LayoutGrid, Undo2, Sparkles, Mail, Heart } from 'lucide-react';
 import { GearMenuActions } from './components/GearMenuActions';
 import { SectionHeader } from './components/SectionHeader';
 import { SpaceContextMenuContent } from './components/SpaceContextMenuContent';
-import { useNewsCheck } from './hooks/useNewsCheck';
 import { lastAudibleTrackerProxy } from './managers/proxies/lastAudibleTrackerProxy';
 import { useFollowActiveTab } from './hooks/useFollowActiveTab';
 import { applyDocumentTheme, isDarkCssColor } from './utils/shellTheme';
@@ -731,18 +730,6 @@ function App() {
   const [spaceToDelete, setSpaceToDelete] = useState<Space | null>(null);
   const [showSpaceDeleteDialog, setShowSpaceDeleteDialog] = useState(false);
   const bookmarkDropResolverRef = useRef<ResolveBookmarkDropTarget | null>(null);
-  const newsHoverTimerRef = useRef<number | null>(null);
-  // Clean up hover timer on unmount
-  useEffect(() =>
-  {
-    return () =>
-    {
-      if (newsHoverTimerRef.current)
-      {
-        clearTimeout(newsHoverTimerRef.current);
-      }
-    };
-  }, []);
   const buttonRef = useRef<HTMLButtonElement>(null!);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const {
@@ -759,7 +746,6 @@ function App() {
   } = usePinnedSites();
   const { bookmarks } = useBookmarks();
   const { tabs, refreshTabs } = useTabs();
-  const { hasUnreadNews, markNewsRead, openNews } = useNewsCheck();
 
   const handleApplySettings = (newSettings: SettingsValues) => {
     setFontSize(newSettings.fontSize);
@@ -1068,7 +1054,6 @@ function App() {
           onApplyFilter={handleApplyFilter}
           onUpdateRecent={handleUpdateRecent}
           onShowToast={showToast}
-          hasUnreadNews={hasUnreadNews}
         />
 
         {/* Settings popup menu */}
@@ -1125,33 +1110,11 @@ function App() {
               <Sparkles size={14} className="mr-2" />
               What's New
             </DropdownMenu.Item>
-            <DropdownMenu.Item
-              onSelect={openNews}
-              onMouseEnter={() =>
-              {
-                newsHoverTimerRef.current = window.setTimeout(markNewsRead, 1000);
-              }}
-              onMouseLeave={() =>
-              {
-                if (newsHoverTimerRef.current)
-                {
-                  clearTimeout(newsHoverTimerRef.current);
-                  newsHoverTimerRef.current = null;
-                }
-              }}
-            >
-              <Newspaper size={14} className="mr-2" />
-              News
-              {/* Red dot for unread news */}
-              {hasUnreadNews && (
-                <span className="ml-1.5 w-2 h-2 bg-red-500 rounded-full inline-block" />
-              )}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item onSelect={() => window.open('mailto:chrome-dev@monemone.org?subject=Flanktabs Feedback')}>
+            <DropdownMenu.Item onSelect={() => window.open('https://github.com/rkanik/flanktabs/issues', '_blank')}>
               <Mail size={14} className="mr-2" />
               Email Us
             </DropdownMenu.Item>
-            <DropdownMenu.Item onSelect={() => window.open('https://github.com/sponsors/monehsieh', '_blank')}>
+            <DropdownMenu.Item onSelect={() => window.open('https://github.com/sponsors/rkanik', '_blank')}>
               <Heart size={14} className="mr-2" />
               Support Us
             </DropdownMenu.Item>

@@ -23,9 +23,9 @@ I missed Arc's sidebar after switching to Chrome in how Arc puts favorites, book
 
 - Arc Browser Import - Migrate from Arc by importing your pinned sites, spaces, and bookmarks from Arc's `StorableSidebar.json`.
 
-Open source on GitHub: https://github.com/monemone-org/flanktabs
+Open source on GitHub: https://github.com/rkanik/flanktabs
 
-Full Changelog: https://github.com/monemone-org/flanktabs/blob/main/docs/changelog.md
+Full Changelog: https://github.com/rkanik/flanktabs/blob/main/docs/changelog.md
 
 ## Permissions
 

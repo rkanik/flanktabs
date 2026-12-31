@@ -133,7 +133,7 @@ About Dialog:
 ├─────────────────────────────────────────────────────────────┤
 │ Flanktabs                                       │
 │ Version x.x.x                                               │
-│ by monehsieh                                                │
+│ by rkanik                                                   │
 │                                                             │
 │ GitHub                                                      │
 │ Chrome Web Store                                            │

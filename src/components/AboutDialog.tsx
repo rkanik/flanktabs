@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Dialog } from './Dialog';
-import { NEWS_URL } from '../constants/urls';
 
 const ABOUT = {
-  author: 'monehsieh',
-  github: 'https://github.com/monemone-org/flanktabs',
+  author: 'rkanik',
+  github: 'https://github.com/rkanik/flanktabs',
   chromeWebStore: 'https://chromewebstore.google.com/detail/Sidebar%20for%20Arc%20Users/jmmgjadgeeicdbagekohgmaipoekgcbn',
 };
 
@@ -53,14 +52,6 @@ export function AboutDialog({ isOpen, onClose, onShowWelcome }: AboutDialogProps
               Show Welcome
             </button>
           )}
-          <a
-            href={NEWS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:underline"
-          >
-            News <ExternalLink size={12} />
-          </a>
           <a
             href={ABOUT.github}
             target="_blank"

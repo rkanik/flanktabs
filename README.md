@@ -179,7 +179,7 @@ Gear icon in the bottom-left corner:
 
 ## Full Changelog
 
-[changelog.md](https://github.com/monemone-org/flanktabs/blob/main/docs/changelog.md)
+[changelog.md](https://github.com/rkanik/flanktabs/blob/main/docs/changelog.md)
 
 ## Tech Stack
 
@@ -245,6 +245,6 @@ https://chromewebstore.google.com/detail/jmmgjadgeeicdbagekohgmaipoekgcbn?utm_so
 
 This is a free, open-source hobby project. If you find it useful, consider sponsoring me on GitHub:
 
-[❤️ Sponsor on GitHub](https://github.com/sponsors/monehsieh)
+[❤️ Sponsor on GitHub](https://github.com/sponsors/rkanik)
 
 Thanks for the support!

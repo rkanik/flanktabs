@@ -15,7 +15,6 @@ interface ToolbarProps
   onApplyFilter: (text: string) => void;
   onUpdateRecent?: (text: string, existingEntry?: string) => void;
   onShowToast?: (message: string) => void;
-  hasUnreadNews?: boolean;
 }
 
 const DEBOUNCE_MS = 300;
@@ -32,7 +31,6 @@ export const Toolbar = forwardRef<HTMLButtonElement, ToolbarProps>(({
   onApplyFilter,
   onUpdateRecent,
   onShowToast,
-  hasUnreadNews = false,
 }, _ref) =>
 {
   const [showDropdown, setShowDropdown] = useState(false);
@@ -407,22 +405,17 @@ export const Toolbar = forwardRef<HTMLButtonElement, ToolbarProps>(({
         )}
       </div>
 
-      <div className="relative">
-        <Button
-          ref={menuButtonRef}
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={onMenuToggle}
-          title="Menu"
-          className="rounded-full text-muted-foreground"
-        >
-          <Settings size={18} />
-        </Button>
-        {hasUnreadNews && (
-          <span className="pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
-        )}
-      </div>
+      <Button
+        ref={menuButtonRef}
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={onMenuToggle}
+        title="Menu"
+        className="rounded-full text-muted-foreground"
+      >
+        <Settings size={18} />
+      </Button>
     </div>
   );
 });
