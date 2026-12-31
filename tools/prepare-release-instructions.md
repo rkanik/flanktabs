@@ -48,4 +48,6 @@ Show the user:
 - Remind the user to:
   1. Review and check in the changes
   2. Run `tools/build-release.sh` to build the release
-  3. Submit to the Chrome Web Store
+  3. First listing: upload the zip in the Chrome Web Store Developer Dashboard
+  4. Later versions: run `tools/publish-cws.sh` after `tools/cws.env` is filled in
+  5. After the Store item is live, run `tools/create-release-tag.sh --push`

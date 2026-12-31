@@ -6,7 +6,18 @@
 
 ## build-release.sh
 
-Builds the extension and packages it as a zip for Chrome Web Store submission. Output goes to `releases/`.
+Runs a one-shot production build (`npm run build:release`) and packages `dist/` as a zip for Chrome Web Store submission. Output goes to `releases/`. Uses `zip` when available, otherwise Python.
+
+## publish-cws.sh
+
+Uploads a new zip to an existing Chrome Web Store item and submits it for review. The API cannot create the first listing. Copy `tools/cws.env.example` to `tools/cws.env` and fill in the OAuth values first.
+
+```bash
+./tools/publish-cws.sh              # build, upload, submit for review
+./tools/publish-cws.sh --status
+./tools/publish-cws.sh --upload-only
+./tools/publish-cws.sh --staged     # hold publishing until you click Publish after review
+```
 
 ## create-release-tag.sh
 
