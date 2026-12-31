@@ -47,7 +47,7 @@ export const Dialog = ({
       className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
       style={{ fontSize: `${fontSize}px`, zIndex }}
     >
-      <div className={`bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full ${maxWidth} border border-gray-200 dark:border-gray-700 max-h-[calc(100vh-2rem)] flex flex-col my-auto`}>
+      <div className={`glass-chrome bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full ${maxWidth} border border-gray-200 dark:border-gray-700 max-h-[calc(100vh-2rem)] flex flex-col my-auto`}>
         <div className="flex justify-between items-center p-3 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
           <h3 className="font-medium text-gray-900 dark:text-gray-100">
             {title}

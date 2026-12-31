@@ -216,7 +216,7 @@ export const PinnedBar = ({
 
   return (
     <div
-      className="flex flex-wrap gap-1.5 px-2 py-1.5 border-b border-gray-200 dark:border-gray-700"
+      className="flex flex-wrap gap-1.5 px-2 py-1.5 border-b border-gray-200/60 dark:border-gray-700/60"
       data-dnd-zone="pinnedBar"
     >
       {visiblePinnedSites.map((site, index) => (

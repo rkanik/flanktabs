@@ -22,6 +22,8 @@ import { useLocalStorage } from './hooks/useLocalStorage';
 import { useChromeLocalStorage } from './hooks/useChromeLocalStorage';
 import { useSwipeNavigation } from './hooks/useSwipeNavigation';
 import { FontSizeContext } from './contexts/FontSizeContext';
+import { LayoutDensityContext, useLayout } from './contexts/LayoutDensityContext';
+import type { LayoutDensity } from './utils/indent';
 import { BookmarkTabsProvider, useBookmarkTabsContext } from './contexts/BookmarkTabsContext';
 import { CloseTabAction } from './actions/closeTabAction';
 import { ConfirmDeleteDialog } from './components/ConfirmDeleteDialog';
@@ -41,6 +43,8 @@ import { SpaceContextMenuContent } from './components/SpaceContextMenuContent';
 import { useNewsCheck } from './hooks/useNewsCheck';
 import { lastAudibleTrackerProxy } from './managers/proxies/lastAudibleTrackerProxy';
 import { useFollowActiveTab } from './hooks/useFollowActiveTab';
+import { useActiveTabTint, usePrefersDark } from './hooks/useActiveTabTint';
+import { applyDocumentTheme, isDarkCssColor } from './utils/shellTheme';
 import { FollowActiveTabMode, FOLLOW_ACTIVE_TAB_KEY, DEFAULT_FOLLOW_ACTIVE_TAB_MODE, parseFollowActiveTabMode } from './utils/followActiveTab';
 import * as DropdownMenu from './components/menu/DropdownMenu';
 
@@ -177,11 +181,13 @@ const SidebarContent: React.FC<SidebarContentProps> = ({
     };
   }, []);
 
+  const layout = useLayout();
+
   return (
     <div
       ref={scrollContainerRef}
       data-testid="sidebar-scroll-container"
-      className="h-full overflow-y-auto overflow-x-hidden p-2"
+      className={`h-full overflow-y-auto overflow-x-hidden ${layout.LIST_PADDING_CLASS}`}
       onScroll={handleScroll}
     >
       <BookmarkTree
@@ -484,30 +490,67 @@ const ArcImportDialogWrapper: React.FC<ImportDialogWrapperProps> = (props) =>
   );
 };
 
-// Wrapper div that applies global / per-space sidebar background colour.
+// Wrapper div that applies global / per-space sidebar background colour,
+// plus optional active-tab favicon tint when no solid hex is set (feature 035).
 // Must live inside SpacesProvider so it can read activeSpace from context.
 interface AppContainerProps
 {
   sidebarBgColor: string;
   fontSize: number;
   followActiveTab: FollowActiveTabMode;
+  activeTabTint: boolean;
   children: React.ReactNode;
 }
 
-const AppContainer: React.FC<AppContainerProps> = ({ sidebarBgColor, fontSize, followActiveTab, children }) =>
+const AppContainer: React.FC<AppContainerProps> = ({
+  sidebarBgColor,
+  fontSize,
+  followActiveTab,
+  activeTabTint,
+  children,
+}) =>
 {
   const { activeSpace } = useSpacesContext();
   useFollowActiveTab(followActiveTab);
 
   // Global hex, or per-space override when followGlobalBg is false (feature 034)
   const resolvedBg = resolveSidebarBgColor(activeSpace, sidebarBgColor);
-  const bgStyle = resolvedBg ? { backgroundColor: resolvedBg } : {};
-  const bgClass = resolvedBg ? '' : 'bg-white dark:bg-gray-900';
+  // Page colour only when no solid background wins
+  const tint = useActiveTabTint(activeTabTint && !resolvedBg);
+  const useTint = !resolvedBg && !!tint?.background;
+  const osDark = usePrefersDark();
+
+  const shellBase = resolvedBg
+    ?? (useTint ? tint!.background : (osDark ? '#111827' : '#ffffff'));
+  const shellDark = resolvedBg
+    ? isDarkCssColor(resolvedBg)
+    : useTint
+      ? tint!.dark
+      : osDark;
+
+  useEffect(() =>
+  {
+    applyDocumentTheme({
+      dark: shellDark,
+      shellBase,
+      accent: useTint ? tint?.accent : undefined,
+      tinted: useTint,
+    });
+  }, [shellDark, shellBase, useTint, tint?.accent]);
+
+  const bgStyle: React.CSSProperties = {
+    fontSize: `${fontSize}px`,
+    backgroundColor: shellBase,
+    ['--shell-base' as string]: shellBase,
+    ['--tab-tint' as string]: shellBase,
+    ...(useTint && tint?.accent ? { ['--tab-accent' as string]: tint.accent } : {}),
+  };
 
   return (
     <div
-      className={`relative flex flex-col h-screen ${bgClass} text-gray-900 dark:text-gray-100 overflow-hidden`}
-      style={{ fontSize: `${fontSize}px`, ...bgStyle }}
+      className="sidebar-shell relative flex flex-col h-screen text-gray-900 dark:text-gray-100 overflow-hidden"
+      data-tint={useTint ? 'on' : undefined}
+      style={bgStyle}
     >
       {children}
     </div>
@@ -584,6 +627,22 @@ function App() {
     SIDEBAR_BG_COLOR_KEY,
     '',
     { parse: (v) => v, serialize: (v) => v }
+  );
+  const [activeTabTint, setActiveTabTint] = useChromeLocalStorage(
+    'sidebar-active-tab-tint',
+    true,
+    {
+      parse: (v) => v !== 'false',
+      serialize: (v) => (v ? 'true' : 'false'),
+    }
+  );
+  const [layoutDensity, setLayoutDensity] = useChromeLocalStorage<LayoutDensity>(
+    'sidebar-layout-density',
+    'compact',
+    {
+      parse: (v) => (v === 'relaxed' ? 'relaxed' : 'compact'),
+      serialize: (v) => v,
+    }
   );
   const [followActiveTab, setFollowActiveTab] = useChromeLocalStorage<FollowActiveTabMode>(
     FOLLOW_ACTIVE_TAB_KEY,
@@ -718,6 +777,8 @@ function App() {
     setArcSingleClickOpensTab(newSettings.arcSingleClickOpensTab);
     setAudioQuickJump(newSettings.audioQuickJump);
     setSidebarBgColor(newSettings.sidebarBgColor);
+    setActiveTabTint(newSettings.activeTabTint);
+    setLayoutDensity(newSettings.layoutDensity);
     setFollowActiveTab(newSettings.followActiveTab);
     setShowSettings(false);
   };
@@ -917,11 +978,17 @@ function App() {
 
   return (
     <FontSizeContext.Provider value={fontSize}>
+      <LayoutDensityContext.Provider value={layoutDensity}>
       <BookmarkTabsProvider>
       <SpacesProvider>
       <SelectionProvider>
       <UnifiedDndProvider>
-      <AppContainer sidebarBgColor={sidebarBgColor} fontSize={fontSize} followActiveTab={followActiveTab}>
+      <AppContainer
+        sidebarBgColor={sidebarBgColor}
+        fontSize={fontSize}
+        followActiveTab={followActiveTab}
+        activeTabTint={activeTabTint}
+      >
       <SettingsDialog
         isOpen={showSettings}
         onClose={() => setShowSettings(false)}
@@ -935,6 +1002,8 @@ function App() {
           arcSingleClickOpensTab,
           audioQuickJump,
           sidebarBgColor,
+          activeTabTint,
+          layoutDensity,
           followActiveTab,
         }}
         onApply={handleApplySettings}
@@ -1268,6 +1337,7 @@ function App() {
       </SelectionProvider>
       </SpacesProvider>
       </BookmarkTabsProvider>
+      </LayoutDensityContext.Provider>
     </FontSizeContext.Provider>
   );
 }

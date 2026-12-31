@@ -47,6 +47,7 @@ import { RenameGroupDialog } from './RenameGroupDialog';
 import { Globe, Volume2, Pin, Plus, X, ArrowDownAZ, ArrowDownZA, Edit, Palette, FolderPlus, Copy, SquareStack, Bookmark, ExternalLink, Link, Check } from 'lucide-react';
 import { SectionHeader } from './SectionHeader';
 import { getIndentPadding } from '../utils/indent';
+import { useLayoutDensity } from '../contexts/LayoutDensityContext';
 import { matchesFilter } from '../utils/searchParser';
 import { moveSingleTab, moveTabAfter } from '../utils/tabMove';
 import { moveSingleGroup, moveGroupAfter } from '../utils/groupMove';
@@ -791,6 +792,7 @@ interface TabListProps {
 
 export const TabList = ({ onPin, onPinMultiple, tabGroupDisplayOrder = 'groupsFirst', onTabGroupDisplayOrderChange, onExternalDropTargetChange: _onExternalDropTargetChange, resolveBookmarkDropTarget: _resolveBookmarkDropTarget, arcStyleEnabled = false, filterText = '', activeSpace: activeSpaceProp, useSpaces = true, onSpaceDropTargetChange: _onSpaceDropTargetChange, onPerformAction }: TabListProps) =>
 {
+  const density = useLayoutDensity();
   const { spaces, activeSpace: activeSpaceFromContext, windowId } = useSpacesContext();
   const { tabs, closeTabs, activateTab, moveTab, groupTab, ungroupTab, createGroupWithTab, createTabInGroup, createTab, duplicateTab, sortTabs, sortGroupTabs, error } = useTabs(windowId ?? undefined);
   const { tabGroups, updateGroup, moveGroup } = useTabGroups();
@@ -2620,7 +2622,7 @@ export const TabList = ({ onPin, onPinMultiple, tabGroupDisplayOrder = 'groupsFi
                     afterDropIndentPx={
                       ((isTarget && dropPosition === 'intoFirst' && !isDraggingGroup) ||
                        (isExternalGroupTarget && externalUrlDropTarget?.position === 'intoFirst'))
-                        ? getIndentPadding(1)
+                        ? getIndentPadding(1, density)
                         : undefined
                     }
                     onClick={(e) => handleSelectionClick(groupSelectionItem, e)}
@@ -2647,7 +2649,7 @@ export const TabList = ({ onPin, onPinMultiple, tabGroupDisplayOrder = 'groupsFi
                     // When dragging a group with 'after', show indicator on last tab
                     const showGroupAfterOnLastTab = isLastTab && isGroupAfterTarget;
                     // Indent lines for tabs in group since drop stays within group
-                    const indentPx = (isTabTarget || isExternalTabTarget) ? getIndentPadding(1) : undefined;
+                    const indentPx = (isTabTarget || isExternalTabTarget) ? getIndentPadding(1, density) : undefined;
                     const itemIndex = flatVisibleItems.findIndex(i => i.id === tabId);
                     const selectionItem: SelectionItem = { id: tabId, type: 'tab', index: itemIndex };
                     // Check position for indent calculation

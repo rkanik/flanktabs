@@ -8,6 +8,7 @@ import { FolderPickerDialog } from './FolderPickerDialog';
 import { SpaceNavigatorDialog } from './SpaceNavigatorDialog';
 import { useExternalLinkDrop } from '../hooks/useExternalLinkDrop';
 import { getIndentPadding } from '../utils/indent';
+import { useLayoutDensity } from '../contexts/LayoutDensityContext';
 import { scrollToBookmark, REVEAL_BOOKMARK_EVENT, RevealBookmarkDetail } from '../utils/scrollHelpers';
 import { DropPosition, calculateDropPosition } from '../utils/dragDrop';
 import { regroupAssociatedTab as regroupAssociatedTabUtil } from '../utils/tabOperations';
@@ -228,6 +229,7 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
   listeners,
   windowId,
 }, ref) => {
+  const density = useLayoutDensity();
   const isFolder = !node.url;
   const dndId = `bookmark-${node.id}`;
   const isSpecialFolder = SPECIAL_FOLDER_IDS.includes(node.id);
@@ -242,7 +244,7 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
   const showDropInto = (isDropTarget || isExternalDropTarget) && effectiveDropPosition === 'into' && isFolder;
 
   const insideFolder = depth > 0;
-  const beforeIndentPx = showDropBefore && insideFolder ? getIndentPadding(depth) : undefined;
+  const beforeIndentPx = showDropBefore && insideFolder ? getIndentPadding(depth, density) : undefined;
   // Calculate afterIndentPx based on position type
   let afterIndentPx: number | undefined;
   if (showDropAfter)
@@ -250,12 +252,12 @@ const BookmarkRow = forwardRef<HTMLDivElement, BookmarkRowProps>(({
     if (effectiveDropPosition === 'intoFirst')
     {
       // 'intoFirst' always indented (going inside folder at first position)
-      afterIndentPx = getIndentPadding(depth + 1);
+      afterIndentPx = getIndentPadding(depth + 1, density);
     }
     else if (insideFolder)
     {
       // Inside a folder: indent to current depth
-      afterIndentPx = getIndentPadding(depth);
+      afterIndentPx = getIndentPadding(depth, density);
     }
     else
     {

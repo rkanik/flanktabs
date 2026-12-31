@@ -205,7 +205,7 @@ export const SpaceBar: React.FC<SpaceBarProps> = ({
 
   return (
     <>
-      <div className="flex items-stretch border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+      <div className="flex items-stretch border-t border-gray-200/60 dark:border-gray-700/60">
         {/* Vertical "SPACE" label */}
         <div className="flex items-center justify-center px-0.5">
           <span

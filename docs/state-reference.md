@@ -167,6 +167,26 @@ string  // hex e.g. "#1e293b", or empty for default white / gray-900
 - Instances: 1 per extension
 - Note: Per-space override via `Space.followGlobalBg` / `Space.bgColor`. See feature 034.
 
+### `sidebar-active-tab-tint`
+Soft-tint sidebar shell from the active tab favicon when no solid background is resolved
+```typescript
+boolean  // default true
+```
+- Owner: `src/App.tsx` (via `useChromeLocalStorage`)
+- Consumers: `src/App.tsx` (`AppContainer` + `useActiveTabTint`), `src/components/SettingsDialog.tsx`
+- Instances: 1 per extension
+- Note: Skipped when `resolveSidebarBgColor` returns a hex. Colour source is the page (`theme-color` / body background), then favicon. See feature 036.
+
+### `sidebar-layout-density`
+Row / padding density for the sidebar tree
+```typescript
+'compact' | 'relaxed'  // default 'compact'
+```
+- Owner: `src/App.tsx` (via `useChromeLocalStorage`)
+- Consumers: `LayoutDensityContext`, `TreeRow`, indent helpers, `SettingsDialog`
+- Instances: 1 per extension
+- Note: See feature 035.
+
 ### `sidebar-follow-active-tab`
 "Follow active tab" mode: how the sidebar reacts when Chrome activates a tab
 ```typescript

@@ -2,6 +2,7 @@ import React, { ReactNode, useRef } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import * as ContextMenu from './menu/ContextMenu';
 import { getIndentPadding } from '../utils/indent';
+import { useLayoutDensity } from '../contexts/LayoutDensityContext';
 
 interface SectionHeaderProps
 {
@@ -26,6 +27,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   labelClassName,
 }) =>
 {
+  const density = useLayoutDensity();
   const menuJustClosedRef = useRef(false);
 
   // Handler for menu button mousedown - detect if menu is open before it closes
@@ -63,7 +65,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
     <div
       className={`group relative flex items-center py-1 rounded select-none outline-none border-2 border-transparent ${textClassName ?? defaultTextColor}`}
       style={{
-        paddingLeft: `${getIndentPadding(0)}px`,
+        paddingLeft: `${getIndentPadding(0, density)}px`,
         paddingRight: '8px',
         ...(fontSize ? { fontSize: `${fontSize}px` } : {})
       }}
@@ -104,7 +106,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
           <div
             className={`group relative flex items-center py-1 rounded select-none outline-none border-2 border-transparent ${textClassName ?? defaultTextColor}`}
             style={{
-              paddingLeft: `${getIndentPadding(0)}px`,
+              paddingLeft: `${getIndentPadding(0, density)}px`,
               paddingRight: '8px',
               ...(fontSize ? { fontSize: `${fontSize}px` } : {})
             }}

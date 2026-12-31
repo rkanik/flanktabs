@@ -26,3 +26,7 @@ I missed Arc's sidebar after switching to Chrome in how Arc puts favorites, book
 Open source on GitHub: https://github.com/monemone-org/flanktabs
 
 Full Changelog: https://github.com/monemone-org/flanktabs/blob/main/docs/changelog.md
+
+## Permissions
+
+The extension reads the active page’s theme colour (or background colour) so the sidebar can match that site. This needs access to http and https pages. That read stays on the device: the extension does not upload page content.

@@ -2,9 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { Dialog } from './Dialog';
 import { FollowActiveTabMode } from '../utils/followActiveTab';
 import { SidebarBgColorControl } from './SidebarBgColorControl';
+import type { LayoutDensity } from '../utils/indent';
 
 export type BookmarkOpenMode = 'arc' | 'newTab' | 'activeTab';
 export type TabGroupDisplayOrder = 'groupsFirst' | 'groupsLast' | 'chromeOrder';
+export type { LayoutDensity };
 
 export interface SettingsValues {
   fontSize: number;
@@ -17,6 +19,10 @@ export interface SettingsValues {
   audioQuickJump: boolean;
   /** Global sidebar background hex, or empty for default. */
   sidebarBgColor: string;
+  /** Soft-tint shell from active tab favicon when no solid bg. */
+  activeTabTint: boolean;
+  /** Compact = current Arc density; relaxed = airier rows/padding. */
+  layoutDensity: LayoutDensity;
   followActiveTab: FollowActiveTabMode;
 }
 
@@ -45,6 +51,8 @@ export function SettingsDialog({
   const [tempArcSingleClickOpensTab, setTempArcSingleClickOpensTab] = useState(settings.arcSingleClickOpensTab);
   const [tempAudioQuickJump, setTempAudioQuickJump] = useState(settings.audioQuickJump);
   const [tempSidebarBgColor, setTempSidebarBgColor] = useState(settings.sidebarBgColor);
+  const [tempActiveTabTint, setTempActiveTabTint] = useState(settings.activeTabTint);
+  const [tempLayoutDensity, setTempLayoutDensity] = useState(settings.layoutDensity);
   const [tempFollowActiveTab, setTempFollowActiveTab] = useState(settings.followActiveTab);
   const [activeTab, setActiveTab] = useState<SettingsTab>('appearance');
 
@@ -72,6 +80,8 @@ export function SettingsDialog({
       setTempArcSingleClickOpensTab(settings.arcSingleClickOpensTab);
       setTempAudioQuickJump(settings.audioQuickJump);
       setTempSidebarBgColor(settings.sidebarBgColor);
+      setTempActiveTabTint(settings.activeTabTint);
+      setTempLayoutDensity(settings.layoutDensity);
       setTempFollowActiveTab(settings.followActiveTab);
       setActiveTab('appearance');
     }
@@ -89,6 +99,8 @@ export function SettingsDialog({
       arcSingleClickOpensTab: tempArcSingleClickOpensTab,
       audioQuickJump: tempAudioQuickJump,
       sidebarBgColor: tempSidebarBgColor,
+      activeTabTint: tempActiveTabTint,
+      layoutDensity: tempLayoutDensity,
       followActiveTab: tempFollowActiveTab,
     });
   };
@@ -200,6 +212,42 @@ export function SettingsDialog({
               />
               <p className="mt-1 text-gray-500 dark:text-gray-400">
                 Default is neutral white / dark grey. Spaces can override this in Edit Space.
+              </p>
+            </div>
+
+            {/* Active-tab favicon tint (only when no solid bg) */}
+            <div>
+              <label className="flex items-center gap-2 text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={tempActiveTabTint}
+                  onChange={(e) => setTempActiveTabTint(e.target.checked)}
+                  className="rounded border-gray-300 dark:border-gray-600"
+                />
+                Tint from active tab
+              </label>
+              <p className="mt-0.5 text-gray-500 dark:text-gray-400 ml-5">
+                Match the sidebar to the active page colour when no solid background is set
+              </p>
+            </div>
+
+            {/* Layout density */}
+            <div>
+              <label className="block font-medium mb-1 text-gray-700 dark:text-gray-300">
+                Layout density
+              </label>
+              <select
+                value={tempLayoutDensity}
+                onChange={(e) => setTempLayoutDensity(e.target.value as LayoutDensity)}
+                className="w-full px-2 py-1 border rounded dark:bg-gray-900 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+              >
+                <option value="compact">Compact</option>
+                <option value="relaxed">Relaxed</option>
+              </select>
+              <p className="mt-1 text-gray-500 dark:text-gray-400">
+                {tempLayoutDensity === 'compact'
+                  ? 'Dense Arc-style rows (default)'
+                  : 'Taller rows and more padding'}
               </p>
             </div>
           </>

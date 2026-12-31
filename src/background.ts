@@ -3,6 +3,7 @@ import { FOLLOW_ACTIVE_TAB_KEY, parseFollowActiveTabMode } from './utils/followA
 import { isPinnedManagedTab, getTabAssociations, saveTabAssociationBackup, removeTabAssociationBackup, updateTabAssociationBackupIndices, removeWindowAssociationBackup, restoreTabAssociationBackup } from './utils/tabAssociations';
 import { toChromeColor } from './utils/groupColors';
 import { fetchFaviconAsBase64, getFaviconUrl } from './utils/favicon';
+import { readPageTheme, type PageTheme } from './content/readPageTheme';
 import { findSpaceGroupId, rememberSpaceGroup } from './utils/spaceGroupLookup';
 import { parseManagerActionId, RoutedManager } from './managers/proxies/messageRouting';
 import { SpaceWindowStateManager } from './managers/impl/spaceWindowStateManager';
@@ -372,6 +373,9 @@ chrome.tabs.onActivated.addListener(async (activeInfo) =>
   {
     // Sidepanel may not be open - ignore error
   });
+
+  // Push cached page colour, or probe once if the content script has not reported yet
+  void publishThemeForTab(activeInfo.tabId, activeInfo.windowId);
 
   // Track tab group (for auto-grouping feature)
   if (ENABLE_AUTO_GROUP_NEW_TABS)
@@ -744,6 +748,106 @@ function registerManager(manager: RoutedManager): void
   routedManagers.set(manager.managerId, manager);
 }
 
+// =============================================================================
+// Page theme colour (feature 036)
+// =============================================================================
+
+interface TabThemeCache
+{
+  background: string | null;
+  accent?: string;
+  dark: boolean;
+  href: string;
+  windowId: number;
+}
+
+const tabThemes = new Map<number, TabThemeCache>();
+
+function broadcastTabTheme(tabId: number, windowId: number): void
+{
+  const cached = tabThemes.get(tabId);
+  chrome.runtime.sendMessage({
+    action: SpaceMessageAction.THEME_COLOR_UPDATED,
+    windowId,
+    tabId,
+    themeColor: cached?.background ?? null,
+    accent: cached?.accent,
+    dark: cached?.dark ?? false,
+  }).catch(() =>
+  {
+    // Side panel may be closed
+  });
+}
+
+async function probeTabTheme(tabId: number): Promise<PageTheme | null>
+{
+  try
+  {
+    const tab = await chrome.tabs.get(tabId);
+    const url = tab.url || tab.pendingUrl || '';
+    if (!/^https?:/i.test(url)) return null;
+    const [injected] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: readPageTheme,
+    });
+    return injected?.result ?? null;
+  }
+  catch
+  {
+    return null;
+  }
+}
+
+async function publishThemeForTab(tabId: number, windowId: number): Promise<void>
+{
+  if (tabThemes.has(tabId))
+  {
+    broadcastTabTheme(tabId, windowId);
+    return;
+  }
+
+  const theme = await probeTabTheme(tabId);
+  // Content script may have reported while the probe was in flight
+  if (tabThemes.has(tabId))
+  {
+    broadcastTabTheme(tabId, windowId);
+    return;
+  }
+
+  let href = '';
+  try
+  {
+    href = (await chrome.tabs.get(tabId)).url || '';
+  }
+  catch
+  {
+    href = '';
+  }
+  tabThemes.set(tabId, {
+    background: theme?.background ?? null,
+    accent: theme?.accent,
+    dark: theme?.dark ?? false,
+    href,
+    windowId,
+  });
+  broadcastTabTheme(tabId, windowId);
+}
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) =>
+{
+  // URL change invalidates the cached page colour
+  if (changeInfo.url) tabThemes.delete(tabId);
+  if (changeInfo.status === 'complete' && tab.active && tab.windowId != null)
+  {
+    void publishThemeForTab(tabId, tab.windowId);
+  }
+});
+
+chrome.tabs.onRemoved.addListener((tabId) =>
+{
+  tabThemes.delete(tabId);
+});
+
 registerManager(tabSpaceRegistry);
 registerManager(spaceStateManager);
 registerManager(spaceManager);
@@ -751,7 +855,7 @@ registerManager(historyManager);
 registerManager(lastAudibleTracker);
 registerManager(pinnedSitesManager);
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) =>
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) =>
 {
   // Manager-routed messages come first: anything shaped "<Manager>_msg_<method>"
   // belongs to exactly one manager and never falls through to the flat
@@ -812,6 +916,52 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) =>
       })();
       return true;  // async response
     }
+  }
+
+  // Page theme from the content script. Only this extension, and only a real tab.
+  if (message.action === SpaceMessageAction.THEME_COLOR_UPDATED && sender.tab?.id != null)
+  {
+    if (sender.id !== chrome.runtime.id) return;
+    const tabId = sender.tab.id;
+    const windowId = sender.tab.windowId;
+    tabThemes.set(tabId, {
+      background: message.themeColor ?? null,
+      accent: message.accent,
+      dark: !!message.dark,
+      href: message.href || '',
+      windowId,
+    });
+    broadcastTabTheme(tabId, windowId);
+    return;
+  }
+
+  if (message.action === SpaceMessageAction.GET_ACTIVE_TAB_THEME_COLOR)
+  {
+    (async () =>
+    {
+      const tabId = message.tabId as number | undefined;
+      if (tabId == null)
+      {
+        sendResponse({ themeColor: null, dark: false });
+        return;
+      }
+      let cached = tabThemes.get(tabId);
+      if (!cached)
+      {
+        const tab = await chrome.tabs.get(tabId).catch(() => null);
+        if (tab?.windowId != null)
+        {
+          await publishThemeForTab(tabId, tab.windowId);
+          cached = tabThemes.get(tabId);
+        }
+      }
+      sendResponse({
+        themeColor: cached?.background ?? null,
+        accent: cached?.accent,
+        dark: cached?.dark ?? false,
+      });
+    })();
+    return true;
   }
 });
 

@@ -3,7 +3,8 @@ import { ChevronRight, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 import { DraggableAttributes } from '@dnd-kit/core';
 import { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities';
-import { LAYOUT, getIndentStyle } from '../utils/indent';
+import { getIndentStyle } from '../utils/indent';
+import { useLayout, useLayoutDensity } from '../contexts/LayoutDensityContext';
 
 // Shared ring style for hover and highlighted states
 const RING_HIGHLIGHT = 'ring-2 ring-inset ring-gray-300 dark:ring-gray-600';
@@ -65,6 +66,9 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
   style,
   ...props // Capture remaining props (including those from ContextMenu.Trigger)
 }, ref) => {
+  const layout = useLayout();
+  const density = useLayoutDensity();
+
   return (
     <div
       ref={ref}
@@ -73,11 +77,12 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
       {...dndListeners}
       title={tooltip}
       className={clsx(
-        'group flex items-center h-7 rounded-md cursor-default select-none transition-colors relative pr-2 outline-none',
+        'group flex items-center rounded-md cursor-default select-none transition-colors relative pr-2 outline-none',
+        layout.ROW_HEIGHT_CLASS,
         // Selection style (brighter blue background)
-        isSelected && 'bg-blue-200 dark:bg-blue-800/60 text-blue-800 dark:text-blue-50',
-        // Active tab style (border ring, visually distinct from selection)
-        isActive && !isSelected && 'text-gray-700 dark:text-gray-200',
+        isSelected && 'shell-selected bg-blue-200 dark:bg-blue-800/60 text-blue-800 dark:text-blue-50',
+        // Active tab: soft accent wash when the shell is tinted
+        isActive && !isSelected && 'shell-active text-gray-700 dark:text-gray-200',
         // Default style (ring hover) - only when neither active nor selected, and hover not disabled
         !isActive && !isSelected && !disableHoverBorder && `${RING_HIGHLIGHT_HOVER} text-gray-700 dark:text-gray-200`,
         !isActive && !isSelected && disableHoverBorder && 'text-gray-700 dark:text-gray-200',
@@ -87,7 +92,7 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
         className
       )}
       style={{
-        ...getIndentStyle(depth),
+        ...getIndentStyle(depth, density),
         ...style,
       }}
     >
@@ -98,7 +103,7 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
       {/* Leading Indicator - Fixed at absolute left edge (e.g. speaker icon) */}
       {leadingIndicator && (
         <div className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center"
-            style={{ width: LAYOUT.CHEVRON_WIDTH }}
+            style={{ width: layout.CHEVRON_WIDTH }}
         >
           {leadingIndicator}
         </div>
@@ -107,7 +112,7 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
       {/* Chevron Slot - Fixed Width */}
       <div
         className="flex items-center justify-center shrink-0 h-full"
-        style={{ width: LAYOUT.CHEVRON_WIDTH }}
+        style={{ width: layout.CHEVRON_WIDTH }}
       >
         {hasChildren && (
           <button
@@ -131,7 +136,7 @@ export const TreeRow = forwardRef<HTMLDivElement, TreeRowProps>(({
       ) : (
         <div
           className="flex items-center justify-center shrink-0"
-          style={{ width: LAYOUT.ICON_WIDTH, marginRight: LAYOUT.GAP }}
+          style={{ width: layout.ICON_WIDTH, marginRight: layout.GAP }}
         >
           {icon}
         </div>

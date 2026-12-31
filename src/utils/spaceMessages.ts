@@ -91,6 +91,21 @@ export const SpaceMessageAction = {
    * Payload: { windowId: number, tabId: number }
    */
   DEASSOCIATE_TAB: 'deassociate-tab',
+
+  /**
+   * Content script / background → sidebar.
+   *
+   * Page theme colour for the active tab (feature 036).
+   * Content script payload: { themeColor, accent?, dark, href }
+   * Background broadcast payload: { windowId, tabId, themeColor, accent?, dark }
+   */
+  THEME_COLOR_UPDATED: 'theme-color-updated',
+
+  /**
+   * Sidebar → background. Reply: { themeColor, accent?, dark }
+   * Payload: { tabId: number }
+   */
+  GET_ACTIVE_TAB_THEME_COLOR: 'get-active-tab-theme-color',
 } as const;
 
 // Type for the action values

@@ -156,4 +156,4 @@ export const useViewportAdjust = (
 };
 
 // --- Menu container styling ---
-export const menuContainerClass = "fixed z-50 min-w-32 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1";
+export const menuContainerClass = "fixed z-50 min-w-32 glass-chrome border border-gray-200/50 dark:border-gray-700/50 rounded-lg shadow-lg py-1";
